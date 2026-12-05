@@ -14,11 +14,15 @@ const easel = { x: 3.57, y: .92, z: -2.21, length: 1.91, tilt: .32, thickness: .
 const spread = Math.sin(easel.tilt) * easel.length / 2;
 const easelFrameY = easel.y + .20 * Math.cos(easel.tilt) + .055 * Math.sin(easel.tilt);
 const easelFrameZ = spread - .20 * Math.sin(easel.tilt) + .055 * Math.cos(easel.tilt);
+const pedestalFrame = z => ({
+  ...frame([-4.15, 1.34, z - .08], 0, 1.04, .585, -Math.PI / 4),
+  landscape: true,
+});
 const placements = [
   frame([-7.92, 1.94, -2.9], side),
   frame([-7.92, 1.94, 2.2], side),
-  frame([-4.15, 1.42, -2.42], 0, 1.04, .68),
-  frame([-4.15, 1.42, 3.28], 0, 1.04, .68),
+  pedestalFrame(-2.45),
+  pedestalFrame(3.25),
   frame([-.321, 1.94, -4.55], -side),
   frame([-.321, 1.94, -.28], -side),
   frame([-3.98, 1.94, 7.92], Math.PI),
@@ -217,10 +221,12 @@ function exhibitFrame(group, placement, finish, video) {
       const fittedWidth = width * scale;
       const fittedHeight = height * scale;
       screen.scale.set(fittedWidth, fittedHeight, 1);
+      const mountWidth = placement.landscape ? placement.width : fittedWidth;
+      const mountHeight = placement.landscape ? placement.height : fittedHeight;
       for (const { margin, mesh } of layers) {
-        mesh.scale.set(fittedWidth + margin * 2, fittedHeight + margin * 2, 1);
+        mesh.scale.set(mountWidth + margin * 2, mountHeight + margin * 2, 1);
       }
-      return { fittedWidth, fittedHeight };
+      return { mountWidth, mountHeight };
     },
   };
 }
@@ -301,7 +307,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
   for (const z of [-2.45, 3.25]) {
     cylinder(scene, [-4.15, .43, z], .4, .47, .86, plinth);
     cylinder(scene, [-4.15, .92, z], .82, .8, .15, plinth);
-    box(scene, [.44, .09, .28], [-4.15, 1.04, z], darkWood, .025);
+    box(scene, [.92, .062, .18], [-4.15, 1.02, z + .22], darkWood, .023);
   }
   for (const facing of [1, -1]) {
     const side = new T.Group();
@@ -373,11 +379,12 @@ export function createGallery(container, { museum, demo = false, interactive = t
     );
     group.add(label);
     const fit = (width, height) => {
-      const { fittedWidth, fittedHeight } = frame.fit(width, height);
-      if (placement.height <= .68) {
-        label.position.set(fittedWidth / 2 + .26, -fittedHeight / 2 + .06, .105);
+      const { mountWidth, mountHeight } = frame.fit(width, height);
+      if (placement.landscape) {
+        label.scale.setScalar(.67);
+        label.position.set(mountWidth / 2 - .075, -mountHeight / 2 - .103, .099);
       } else {
-        label.position.set(fittedWidth / 2 - .15, -fittedHeight / 2 - .36, .155);
+        label.position.set(mountWidth / 2 - .15, -mountHeight / 2 - .36, .155);
       }
     };
     fit(placement.width, placement.height);
