@@ -1,4 +1,4 @@
-import { BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output } from 'mediabunny';
+import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output } from 'mediabunny';
 
 const PHOTO_LIMIT = 15_000_000;
 const CLIP_LIMIT = 20_000_000;
@@ -17,13 +17,49 @@ function webp(source, width, height, maxSize, ratio = 0, quality = .8) {
   }, 'image/webp', quality));
 }
 
+async function decodePhoto(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close() };
+    } catch {
+      // Some browsers can display images they cannot decode as ImageBitmaps.
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+    return {
+      source: image, width: image.naturalWidth, height: image.naturalHeight,
+      release: () => URL.revokeObjectURL(url),
+    };
+  } catch {
+    URL.revokeObjectURL(url);
+    throw new Error('This browser could not decode the photo. Try exporting it as JPEG or PNG.');
+  }
+}
+
+export async function readMediaFile(file) {
+  if (!file.size) throw new Error('This file is empty. Select a local copy and retry.');
+  try {
+    return new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    throw new Error('The browser could not read this file. Download it to your device, select it again, and retry.');
+  }
+}
+
 export async function compressPhoto(file, crop) {
   if (file.size > PHOTO_LIMIT) throw new Error('Select a photo under 15 MB.');
-  const image = await createImageBitmap(file).catch(() => { throw new Error('This photo format could not be opened.'); });
+  const { source, width, height, release } = await decodePhoto(file);
   try {
-    return await webp(image, image.width, image.height, 2048, crop);
+    return await webp(source, width, height, 2048, crop);
   } finally {
-    image.close();
+    release();
   }
 }
 
@@ -61,21 +97,21 @@ async function posterFor(file) {
   }
 }
 
-export async function openClip(file) {
-  const input = new Input({ source: new BlobSource(file), formats: [MP4] });
+export async function openClip(file, formats = ALL_FORMATS) {
+  const input = new Input({ source: new BlobSource(file), formats });
   try {
     const video = await input.getPrimaryVideoTrack();
     const duration = await input.computeDuration();
     if (!video || !Number.isFinite(duration) || duration <= 0) throw new Error();
-    return { input, video, duration };
+    return { input, video, duration, format: await input.getFormat() };
   } catch {
     input.dispose();
-    throw new Error('Select a readable MP4 clip.');
+    throw new Error('This browser could not open this video container. Try exporting it as an H.264 MP4.');
   }
 }
 
 export async function prepareClip(file, from, to, report) {
-  const { input, video, duration } = await openClip(file);
+  const { input, video, duration, format } = await openClip(file);
   try {
     const start = Number(from);
     const end = Number(to);
@@ -85,8 +121,8 @@ export async function prepareClip(file, from, to, report) {
     const width = await video.getDisplayWidth();
     const height = await video.getDisplayHeight();
     const scale = Math.min(1, 1280 / Math.max(width, height), 720 / Math.min(width, height));
-    const compliant = full && file.size <= CLIP_LIMIT && await video.getCodec() === 'avc';
-    let result = file;
+    const compliant = format === MP4 && full && file.size <= CLIP_LIMIT && await video.getCodec() === 'avc';
+    let result = file.slice(0, file.size, 'video/mp4');
     if (!compliant || (globalThis.VideoEncoder && (file.size > 10_000_000 || scale < 1))) {
       try {
         const target = new BufferTarget();
@@ -115,7 +151,7 @@ export async function prepareClip(file, from, to, report) {
       }
     }
     if (result.size > CLIP_LIMIT) throw new Error('The compressed clip must be 20 MB or smaller.');
-    const output = await openClip(result);
+    const output = await openClip(result, [MP4]);
     try {
       if (output.duration > 15) {
         throw new Error('Encoding rounded this clip over 15 seconds. Reduce the end time slightly and retry.');
