@@ -11,6 +11,7 @@ const controls = document.querySelector('#controls');
 const form = document.querySelector('#enter');
 const world = document.querySelector('#world');
 const seat = document.querySelector('#seat');
+const seatLabel = document.querySelector('#seat-label');
 const status = document.querySelector('#visit-status');
 const query = new URLSearchParams(location.search);
 const musicButton = document.querySelector('#music');
@@ -68,7 +69,8 @@ try {
       loadClip: async item => (await museumRequest(path + '/clip/' + item.id, { credentials })).url,
       onBench: (available, seated) => {
         seat.hidden = !available;
-        seat.textContent = seated ? 'Stand up' : 'Sit on bench';
+        seatLabel.textContent = seated ? 'Stand' : 'Sit';
+        seat.title = seated ? 'Stand up (E)' : 'Sit on bench (E)';
       },
       onCaption: caption => document.querySelector('#caption').textContent = caption,
       onClipStatus: message => document.querySelector('#clip-status').textContent = message,

@@ -41,10 +41,23 @@
   </main>
   <div id="controls" hidden>
     <div class="tour-bar">
-      <a class="button quiet" href="./">Home</a>
-      <button id="leave" class="quiet">Exit gallery</button>
+      <a class="button quiet tour-icon" href="./" aria-label="Home" title="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/>
+        </svg>
+      </a>
+      <button id="leave" class="quiet tour-icon" type="button" aria-label="Exit gallery" title="Exit gallery">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M10 4H5v16h5m4-12 4 4-4 4m-5-4h9"/>
+        </svg>
+      </button>
       <p id="visitor-name"></p>
-      <button id="seat" class="quiet" hidden>Sit on bench</button>
+      <button id="seat" class="quiet" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M5 7h14v6H5zM3 15h18M6 15v5m12-5v5"/>
+        </svg>
+        <span id="seat-label">Sit</span>
+      </button>
       <button id="music" class="quiet" aria-pressed="true">Music on</button>
       <button id="sound" class="quiet" aria-pressed="false">Clip sound off</button>
     </div>

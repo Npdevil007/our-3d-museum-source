@@ -54,6 +54,19 @@ blockquote{margin:1rem 0;padding-left:1rem;border-left:1px solid #d3ae73;white-s
 .character{display:flex;gap:.75rem}
 .character label{padding:.45rem .7rem;border-radius:4px;border:1px solid var(--border)}
 .tour-bar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:.25rem;align-items:center;padding:.75rem;background:linear-gradient(#151512e0,transparent)}
+.tour-bar svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.tour-bar .tour-icon { width: 44px; min-width: 44px; padding: 0; }
+#seat { gap: .35rem; }
+
 .tour-bar p{flex:1;margin:0;text-align:center;overflow-wrap:anywhere}
 .keys,#tour-info{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);text-align:center;background:#171510dd;border-radius:6px;padding:.4rem .75rem;margin:0;max-width:90vw;pointer-events:none}
 #tour-info{bottom:4rem}
