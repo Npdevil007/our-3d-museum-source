@@ -177,7 +177,7 @@ function clearPreview() {
 }
 
 function isVideo(file) {
-  return file.type === 'video/mp4' || /\.mp4$/i.test(file.name);
+  return file.type.startsWith('video/') || /\.(mp4|m4v|mov|qt|webm|mkv|avi|ogv|mpeg|mpg|mts|m2ts|ts|3gp|3g2|wmv|flv)$/i.test(file.name);
 }
 
 upload.elements.media.addEventListener('change', async () => {
@@ -215,7 +215,8 @@ upload.elements.media.addEventListener('change', async () => {
 });
 
 async function uploadFile(file, { slot, caption = '', crop = 0, start, end, addOnly = false, progress = report }) {
-  const { compressPhoto, openClip, prepareClip } = await import('./js/media.js');
+  const { compressPhoto, openClip, prepareClip, readMediaFile } = await import('./js/media.js');
+  await readMediaFile(file);
   const data = new FormData();
   data.append('caption', caption);
   if (addOnly) data.append('addOnly', 'true');
