@@ -14,10 +14,17 @@ const easel = { x: 3.57, y: .92, z: -2.21, length: 1.91, tilt: .32, thickness: .
 const spread = Math.sin(easel.tilt) * easel.length / 2;
 const easelFrameY = easel.y + .20 * Math.cos(easel.tilt) + .055 * Math.sin(easel.tilt);
 const easelFrameZ = spread - .20 * Math.sin(easel.tilt) + .055 * Math.cos(easel.tilt);
-const pedestalFrame = z => ({
-  ...frame([-4.15, 1.34, z - .08], 0, 1.04, .585, -Math.PI / 4),
-  landscape: true,
-});
+const entrance = { x: -7.92, z: -5.57 };
+const pedestalX = -4.15;
+const pedestalAngle = z => Math.atan2(entrance.x - pedestalX, entrance.z - z);
+function pedestalFrame(z) {
+  const angle = pedestalAngle(z);
+  return {
+    ...frame([pedestalX - .08 * Math.sin(angle), 1.34, z - .08 * Math.cos(angle)],
+      angle, 1.04, .585, -Math.PI / 4),
+    landscape: true,
+  };
+}
 const placements = [
   frame([-7.92, 1.94, -2.9], side),
   frame([-7.92, 1.94, 2.2], side),
@@ -307,7 +314,10 @@ export function createGallery(container, { museum, demo = false, interactive = t
   for (const z of [-2.45, 3.25]) {
     cylinder(scene, [-4.15, .43, z], .4, .47, .86, plinth);
     cylinder(scene, [-4.15, .92, z], .82, .8, .15, plinth);
-    box(scene, [.92, .062, .18], [-4.15, 1.02, z + .22], darkWood, .023);
+    const angle = pedestalAngle(z);
+    const support = box(scene, [.92, .062, .18],
+      [pedestalX + .22 * Math.sin(angle), 1.02, z + .22 * Math.cos(angle)], darkWood, .023);
+    support.rotation.y = angle;
   }
   for (const facing of [1, -1]) {
     const side = new T.Group();
@@ -339,7 +349,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
   for (const offset of [-.91, .91]) {
     box(scene, [.59, .42, .12], [benchAt.x, .21, benchAt.z + offset], darkWood, .04);
   }
-  box(scene, [.42, .035, 1.64], [-7.92, .02, -5.57], band, .016);
+  box(scene, [.42, .035, 1.64], [entrance.x, .02, entrance.z], band, .016);
 
   const photoFinish = {
     shadow: material('#30231a'),
