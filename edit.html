@@ -34,8 +34,8 @@
         <fieldset>
           <legend>Add photos and clips</legend>
           <label for="bulk-files">Choose files</label>
-          <input id="bulk-files" type="file" accept="image/*,video/mp4,.mp4" multiple>
-          <p class="small">Choose several at once. We’ll fill the next open frames. MP4 clips can be up to 15 seconds.</p>
+          <input id="bulk-files" type="file" accept="image/*,video/*,.m4v,.mov,.webm,.mkv,.ogv,.mts,.m2ts,.3gp" multiple>
+          <p class="small">Choose several at once. We’ll fill the next open frames. Clips can be up to 15 seconds. Animated images use a still frame.</p>
           <ul id="bulk-queue" aria-label="Selected files" hidden></ul>
           <button type="submit" disabled>Add selected files</button>
         </fieldset>
@@ -46,7 +46,7 @@
           <fieldset>
             <legend>Add or replace a frame</legend>
             <label>Frame<select name="slot" required></select></label>
-            <label>Photo or MP4 clip<input name="media" type="file" accept="image/*,video/mp4,.mp4" required></label>
+            <label>Photo or video clip<input name="media" type="file" accept="image/*,video/*,.m4v,.mov,.webm,.mkv,.ogv,.mts,.m2ts,.3gp" required></label>
             <label>Caption<input name="caption" maxlength="250"></label>
             <label id="crop-options" hidden>Photo crop<select name="crop">
               <option value="0">Original</option><option value="1">Square</option>
