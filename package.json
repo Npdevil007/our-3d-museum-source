@@ -1,0 +1,24 @@
+{
+  "name": "our-3d-museum",
+  "version": "1.0.0",
+  "description": "Guest-created 3D museum gifts",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "mediabunny": "^1.66.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.0"
+  },
+  "private": true
+}

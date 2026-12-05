@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "our-3d-museum",
+  "main": "deployment/worker.js",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "routes": [
+    { "pattern": "sushilnepali.com.np/museum", "zone_name": "sushilnepali.com.np" },
+    { "pattern": "sushilnepali.com.np/museum/*", "zone_name": "sushilnepali.com.np" }
+  ]
+}

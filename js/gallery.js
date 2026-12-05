@@ -1,0 +1,574 @@
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...options });
+const vector = (x, y, z) => new T.Vector3(x, y, z);
+const palettes = {
+  amber: { wall: '#e6d3b5', partition: '#e5cdb1', floor: '#b88559', bronze: '#915133', light: '#fff0d6' },
+  sage: { wall: '#bbc4aa', partition: '#aab599', floor: '#a27e57', bronze: '#795b39', light: '#fff0d5' },
+};
+
+const frame = (position, angle, width = 2.3, height = 1.68) => ({ position, angle, width, height });
+const side = Math.PI / 2;
+const placements = [
+  frame([-7.92, 1.94, -2.9], side),
+  frame([-7.92, 1.94, 2.2], side),
+  frame([-4.15, 1.42, -2.42], 0, 1.04, .68),
+  frame([-4.15, 1.42, 3.28], 0, 1.04, .68),
+  frame([-.321, 1.94, -4.55], -side),
+  frame([-.321, 1.94, -.28], -side),
+  frame([-3.98, 1.94, 7.92], Math.PI),
+  frame([2.61, 1.94, 7.92], Math.PI),
+  frame([.321, 1.94, -4.55], side),
+  frame([.321, 1.94, -.28], side),
+  frame([3.57, 1.53, -2.148], 0, .76, .42),
+  frame([3.57, .91, -2.148], 0, .76, .42),
+  frame([3.09, 1.94, -7.92], 0),
+  frame([7.92, 1.94, 2.22], -side),
+  frame([7.92, 1.94, -3.13], -side),
+];
+const benchAt = { x: 3.63, z: 3.76, halfLength: 1.27 };
+
+function perimeter(radius = 1.85, extent = 8.22) {
+  const edge = extent - radius;
+  const points = [[-extent, -6.42]];
+  const turn = (x, z, from) => {
+    for (let i = 0; i <= 14; i++) {
+      const angle = from + i * Math.PI / 28;
+      points.push([x + Math.cos(angle) * radius, z + Math.sin(angle) * radius]);
+    }
+  };
+  turn(-edge, -edge, Math.PI);
+  turn(edge, -edge, Math.PI * 1.5);
+  turn(edge, edge, 0);
+  turn(-edge, edge, Math.PI / 2);
+  points.push([-extent, -4.71]);
+  return points;
+}
+
+function horizontalShape(points) {
+  return new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)));
+}
+
+function floorOutline() {
+  return horizontalShape(perimeter());
+}
+
+function wallRun(scene, surface, outside, height) {
+  const inside = perimeter(1.58, 7.93).reverse();
+  const shape = horizontalShape([...outside, ...inside]);
+  const wall = new T.Mesh(new T.ExtrudeGeometry(shape, {
+    depth: height, bevelEnabled: true, bevelSize: .055, bevelThickness: .055, bevelSegments: 3,
+  }), surface);
+  wall.rotation.x = -Math.PI / 2;
+  scene.add(wall);
+}
+
+function oakFloor() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  let seed = 2572;
+  const random = () => {
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let y = 0; y < 1024; y += 23) {
+    for (let x = -random() * 180; x < 1024;) {
+      const width = 110 + random() * 142;
+      ctx.fillStyle = `hsl(32 48% ${64 + random() * 17}%)`;
+      ctx.fillRect(x, y, width + 1, 23);
+      ctx.fillStyle = '#50361f3f';
+      ctx.fillRect(x, y, width + 1, 1);
+      ctx.fillRect(x, y, 1, 23);
+      for (let grain = 0; grain < 18; grain++) {
+        const offset = random() * width;
+        ctx.fillStyle = grain % 2 ? '#fff5db22' : '#5d30181d';
+        ctx.fillRect(x + offset, y + random() * 21 + 1, Math.min(width - offset, 8 + random() * 110), .65);
+      }
+      x += width;
+    }
+  }
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function frameLabel(slot, video) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 120;
+  canvas.height = 72;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ede1c6';
+  ctx.fillRect(0, 0, 120, 72);
+  ctx.font = 'bold 43px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#183b38';
+  ctx.fillText(String(slot), video ? 48 : 60, 39);
+  if (video) {
+    ctx.beginPath();
+    ctx.moveTo(87, 27);
+    ctx.lineTo(105, 37);
+    ctx.lineTo(87, 47);
+    ctx.fill();
+  }
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  return texture;
+}
+
+function art(index) {
+  const colors = [
+    ['#deb48e', '#402723', '#8b4637', '#edcfa2'],
+    ['#a1ad98', '#263c39', '#4e6a63', '#d9ad75'],
+    ['#e6c78f', '#4b3436', '#ad654f', '#ffd89a'],
+    ['#b6a8ad', '#2c3443', '#6b6675', '#fbdbab'],
+    ['#e4bd85', '#3b5149', '#83916b', '#f1e7c8'],
+  ][index % 5];
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = index % 2 ? 400 : 580;
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const sunset = ctx.createLinearGradient(0, 0, 0, height);
+  sunset.addColorStop(0, colors[0]);
+  sunset.addColorStop(1, colors[2]);
+  ctx.fillStyle = sunset;
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = colors[3];
+  ctx.beginPath();
+  ctx.arc(width * (.28 + index % 3 * .2), height * .33, 74, 0, Math.PI * 2);
+  ctx.fill();
+  for (let layer = 0; layer < 5; layer++) {
+    ctx.fillStyle = colors[layer % 2 ? 1 : 2];
+    ctx.globalAlpha = .45 + layer * .1;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 4) {
+      ctx.lineTo(x, height * (.53 + .086 * layer) + Math.sin(x * .012 + index + layer) * (47 - layer * 4));
+    }
+    ctx.lineTo(width, height);
+    ctx.fill();
+  }
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  return texture;
+}
+
+function box(scene, size, at, surface, radius = 0) {
+  const geometry = radius ? new RoundedBoxGeometry(...size, 3, radius) : new T.BoxGeometry(...size);
+  const mesh = new T.Mesh(geometry, surface);
+  mesh.position.set(...at);
+  scene.add(mesh);
+  return mesh;
+}
+
+function cylinder(scene, at, top, bottom, height, surface) {
+  const mesh = new T.Mesh(new T.CylinderGeometry(top, bottom, height, 32), surface);
+  mesh.position.set(...at);
+  scene.add(mesh);
+  return mesh;
+}
+
+function rod(scene, start, end, radius, surface) {
+  const from = vector(...start);
+  const to = vector(...end);
+  const direction = to.clone().sub(from);
+  const rodMesh = cylinder(scene, from.lerp(to, .5).toArray(), radius, radius, direction.length(), surface);
+  rodMesh.quaternion.setFromUnitVectors(vector(0, 1, 0), direction.normalize());
+}
+
+function avatar(character) {
+  const group = new T.Group();
+  const suit = material(character === 'Mira' ? '#a75347' : '#435973');
+  const skin = material(character === 'Mira' ? '#b97c60' : '#c99372');
+  const hair = material(character === 'Mira' ? '#4c2b28' : '#292621');
+  const trousers = material('#302b26');
+  box(group, [.42, .5, .25], [0, .84, 0], suit, .095);
+  const head = new T.Mesh(new T.SphereGeometry(.175, 14, 10), skin);
+  head.position.y = 1.24;
+  group.add(head);
+  const cap = new T.Mesh(new T.SphereGeometry(.179, 14, 8, 0, Math.PI * 2, 0, Math.PI * .52), hair);
+  cap.position.y = 1.28;
+  group.add(cap);
+  if (character === 'Mira') {
+    const bun = new T.Mesh(new T.SphereGeometry(.085, 10, 8), hair);
+    bun.position.set(0, 1.39, .13);
+    group.add(bun);
+  }
+  const legs = [-.115, .115].map(x => {
+    const hip = new T.Group();
+    hip.position.set(x, .56, 0);
+    group.add(hip);
+    box(hip, [.15, .26, .17], [0, -.13, 0], trousers, .04);
+    const knee = new T.Group();
+    knee.position.y = -.24;
+    hip.add(knee);
+    box(knee, [.148, .26, .17], [0, -.13, 0], trousers, .038);
+    box(knee, [.16, .075, .23], [0, -.277, -.035], hair, .025);
+    return { hip, knee };
+  });
+  const arms = [-.255, .255].map(x => box(group, [.11, .43, .125], [x, .8, 0], suit, .045));
+  return { group, legs, arms };
+}
+
+export function createGallery(container, { museum, demo = false, interactive = true, loadClip, onCaption, onClipStatus, onBench }) {
+  const style = palettes[museum?.theme] ?? palettes.amber;
+  const scene = new T.Scene();
+  scene.background = new T.Color('#524937');
+  scene.fog = new T.FogExp2('#655246', .012);
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  container.append(renderer.domElement);
+
+  const camera = new T.PerspectiveCamera(62, 1, .1, 75);
+  const observer = new ResizeObserver(() => {
+    const { clientWidth, clientHeight } = container;
+    if (!clientWidth || !clientHeight) return;
+    camera.aspect = clientWidth / clientHeight;
+    camera.fov = interactive ? 62 : (camera.aspect < 1 ? 75 : 53);
+    camera.updateProjectionMatrix();
+    renderer.setSize(clientWidth, clientHeight, false);
+  });
+  observer.observe(container);
+  scene.add(new T.HemisphereLight('#fff3db', '#755b48', 2.15));
+  const wall = material(style.wall);
+  const partition = material(style.partition);
+  const floor = material(style.floor, { map: oakFloor() });
+  const band = material(style.bronze, { metalness: .14 });
+  const plinth = material('#dfc6a4');
+  const wood = material('#a86e43');
+  const darkWood = material('#68452e');
+
+  const deck = new T.Mesh(new T.ShapeGeometry(floorOutline()), floor);
+  deck.rotation.x = -Math.PI / 2;
+  const uv = deck.geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 8.3) / 16.6, (uv.getY(i) + 8.3) / 16.6);
+  scene.add(deck);
+  wallRun(scene, wall, perimeter(), 3.45);
+  box(scene, [.63, 3.25, 11.05], [0, 1.625, -2.11], partition, .29);
+
+  for (const z of [-2.45, 3.25]) {
+    cylinder(scene, [-4.15, .43, z], .4, .47, .86, plinth);
+    cylinder(scene, [-4.15, .92, z], .82, .8, .15, plinth);
+    box(scene, [.44, .09, .28], [-4.15, 1.04, z], darkWood, .025);
+  }
+  box(scene, [1.04, 1.48, .1], [3.57, 1.16, -2.21], wood, .03);
+  rod(scene, [3.09, .05, -1.88], [3.29, 1.92, -2.22], .047, darkWood);
+  rod(scene, [4.05, .05, -1.88], [3.85, 1.92, -2.22], .047, darkWood);
+  rod(scene, [3.57, .05, -2.91], [3.57, 1.77, -2.2], .04, darkWood);
+  box(scene, [1.28, .075, .25], [3.57, .43, -2.16], wood, .022);
+
+  for (const x of [-4, 4]) for (const z of [-4, 3]) {
+    const roomLight = new T.PointLight(style.light, 46, 14, 2);
+    roomLight.position.set(x, 4.5, z);
+    scene.add(roomLight);
+  }
+  const benchWood = material('#8b542f', { roughness: .64 });
+  for (const offset of [-.205, 0, .205]) {
+    box(scene, [.185, .11, benchAt.halfLength * 2], [benchAt.x + offset, .46, benchAt.z], benchWood, .04);
+  }
+  for (const offset of [-.91, .91]) {
+    box(scene, [.59, .42, .12], [benchAt.x, .21, benchAt.z + offset], darkWood, .04);
+  }
+  box(scene, [.42, .035, 1.64], [-7.92, .02, -5.57], band, .016);
+
+  const frames = [];
+  const textureLoader = new T.TextureLoader();
+  let disposed = false;
+  for (let slot = 1; slot <= 15; slot++) {
+    const placement = placements[slot - 1];
+    const group = new T.Group();
+    group.position.set(...placement.position);
+    group.rotation.y = placement.angle;
+    scene.add(group);
+    const item = museum?.items.find(row => row.slot === slot);
+    const video = item?.kind === 'video';
+    const frameMaterial = video ? material('#302824', { metalness: .37 }) : band;
+    const border = box(group, [1, 1, .09], [0, 0, .04], frameMaterial, .035);
+    const screen = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+      color: item || demo ? '#ffffff' : '#55463b',
+    }));
+    screen.position.z = .096;
+    group.add(screen);
+    const entry = { item, group, screen, border, poster: null, animation: null };
+    frames.push(entry);
+
+    const apply = texture => {
+      if (disposed) { texture.dispose(); return; }
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      const { width, height } = texture.image;
+      const scale = Math.min(placement.width / width, placement.height / height);
+      screen.scale.set(width * scale, height * scale, 1);
+      border.scale.set(width * scale + .16, height * scale + .16, 1);
+      entry.poster = texture;
+      if (!entry.animation) {
+        screen.material.map = texture;
+        screen.material.needsUpdate = true;
+      }
+    };
+    if (item) textureLoader.load(item.image, apply, undefined, () => {});
+    else if (demo) apply(art(slot));
+    else {
+      screen.scale.set(placement.width * .8, placement.height * .75, 1);
+      border.scale.set(placement.width * .8 + .16, placement.height * .75 + .16, 1);
+    }
+    const label = new T.Mesh(
+      new T.PlaneGeometry(.3, .18),
+      new T.MeshBasicMaterial({ map: frameLabel(slot, video) }),
+    );
+    label.position.set(placement.width / 2 + .14, -.09, .125);
+    group.add(label);
+  }
+
+  const player = vector(-7.38, 0, -5.57);
+  let character;
+  let yaw = -Math.PI / 2;
+  let pitch = .02;
+  let walking = false;
+  let muted = true;
+  let seated = false;
+  let nearBench = false;
+  let focused;
+  let currentClip;
+  let phase = 0;
+  const pressed = new Set();
+  const inputKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  const validPosition = (x, z) => {
+    const cornerX = Math.max(Math.abs(x) - 6.24, 0);
+    const cornerZ = Math.max(Math.abs(z) - 6.24, 0);
+    if (Math.hypot(cornerX, cornerZ) > 1.46) return false;
+    if (Math.abs(x) < .53 && z < 3.58) return false;
+    if ([-2.45, 3.25].some(at => Math.hypot(x + 4.15, z - at) < 1.02)) return false;
+    if (x > 2.84 && x < 4.28 && z > -3.08 && z < -1.72) return false;
+    return !(Math.abs(x - benchAt.x) < .54 && Math.abs(z - benchAt.z) < benchAt.halfLength + .18);
+  };
+
+  function releaseClip() {
+    if (!currentClip) return;
+    const { frame, video, texture } = currentClip;
+    currentClip = undefined;
+    frame.animation = null;
+    frame.screen.material.map = frame.poster;
+    frame.screen.material.needsUpdate = true;
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    texture?.dispose();
+    onClipStatus?.('');
+  }
+
+  async function approach(frame) {
+    const clip = { frame };
+    currentClip = clip;
+    try {
+      const url = await loadClip(frame.item);
+      if (currentClip !== clip) return;
+      const video = document.createElement('video');
+      clip.video = video;
+      video.crossOrigin = 'anonymous';
+      video.playsInline = true;
+      video.muted = muted;
+      video.loop = true;
+      video.src = url;
+      video.addEventListener('error', () => {
+        if (currentClip === clip) onClipStatus?.('This clip could not be loaded.');
+      });
+      await video.play();
+      if (currentClip !== clip) return;
+      clip.texture = new T.VideoTexture(video);
+      clip.texture.colorSpace = T.SRGBColorSpace;
+      frame.animation = clip.texture;
+      frame.screen.material.map = clip.texture;
+      frame.screen.material.needsUpdate = true;
+    } catch {
+      if (currentClip === clip) onClipStatus?.('This clip could not be played. Walk away and return to retry.');
+    }
+  }
+
+  function updateNearest() {
+    const sight = vector(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const ranked = frames.filter(f => f.item).flatMap(frame => {
+      const offset = frame.group.position.clone().sub(player);
+      const distance = Math.hypot(offset.x, offset.z);
+      const wallNormal = vector(Math.sin(frame.group.rotation.y), 0, Math.cos(frame.group.rotation.y));
+      if (wallNormal.dot(offset) > .04) return [];
+      const alignment = sight.dot(vector(offset.x, 0, offset.z).normalize());
+      const lookHeight = 1.34 + pitch * 4;
+      const score = distance + (1 - alignment) * .65 + Math.abs(lookHeight - frame.group.position.y) * .48;
+      return [{ frame, distance, score }];
+    }).sort((a, b) => a.score - b.score);
+    const nearest = ranked[0];
+    const next = nearest && nearest.distance < 2.55 ? nearest.frame : null;
+    if (focused !== next) {
+      focused = next;
+      onCaption?.(next ? `Frame ${next.item.slot}${next.item.caption ? ' · ' + next.item.caption : ''}` : '');
+    }
+    const sameClip = ranked.find(row => row.frame === currentClip?.frame);
+    if (sameClip && sameClip.distance <= 2.95 && (!next || next === sameClip.frame)) return;
+    releaseClip();
+    if (next?.item.kind === 'video') approach(next);
+  }
+
+  function keydown(event) {
+    if (!walking || event.target.closest?.('input,button,select,textarea')) return;
+    if (event.code === 'KeyE' && !event.repeat && (nearBench || seated)) {
+      event.preventDefault();
+      toggleSeat();
+      return;
+    }
+    if (!inputKeys.includes(event.code)) return;
+    event.preventDefault();
+    pressed.add(event.code);
+  }
+  const keyup = event => pressed.delete(event.code);
+  const blur = () => pressed.clear();
+  let pointer;
+  const pointerDown = event => {
+    if (!walking || pointer) return;
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    renderer.domElement.setPointerCapture(event.pointerId);
+  };
+  const pointerMove = event => {
+    if (pointer?.id !== event.pointerId) return;
+    yaw -= (event.clientX - pointer.x) * .006;
+    pitch = T.MathUtils.clamp(pitch + (event.clientY - pointer.y) * .004, -.57, .57);
+    Object.assign(pointer, { x: event.clientX, y: event.clientY });
+  };
+  const pointerUp = event => { if (pointer?.id === event.pointerId) pointer = undefined; };
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  if (interactive) {
+    addEventListener('keydown', keydown, options);
+    addEventListener('keyup', keyup, options);
+    addEventListener('blur', blur, options);
+    renderer.domElement.addEventListener('pointerdown', pointerDown, options);
+    renderer.domElement.addEventListener('pointermove', pointerMove, options);
+    renderer.domElement.addEventListener('lostpointercapture', pointerUp, options);
+  }
+
+  function benchDistance() {
+    const offset = Math.max(0, Math.abs(player.z - benchAt.z) - benchAt.halfLength);
+    return Math.hypot(player.x - benchAt.x, offset);
+  }
+
+  function toggleSeat() {
+    if (!walking || (!seated && benchDistance() > 1.32)) return false;
+    seated = !seated;
+    pressed.clear();
+    if (seated) {
+      player.set(benchAt.x, 0, T.MathUtils.clamp(player.z, benchAt.z - .8, benchAt.z + .8));
+      yaw = -Math.PI / 2;
+      pitch = 0;
+    } else {
+      player.x = benchAt.x + .84;
+    }
+    nearBench = true;
+    onBench?.(true, seated);
+    return true;
+  }
+
+  let previous = performance.now();
+  let aimTimer = 0;
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min((now - previous) / 1000, .05);
+    previous = now;
+    if (walking) {
+      yaw += ((pressed.has('ArrowLeft') ? 1 : 0) - (pressed.has('ArrowRight') ? 1 : 0)) * 1.9 * dt;
+      pitch = T.MathUtils.clamp(pitch + ((pressed.has('ArrowUp') ? 1 : 0) - (pressed.has('ArrowDown') ? 1 : 0)) * dt, -.57, .57);
+      const forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
+      const strafe = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
+      const moving = !seated && Boolean(forward || strafe);
+      const speed = 3.2 * dt / (Math.hypot(forward, strafe) || 1);
+      const dx = (strafe * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
+      const dz = (-forward * Math.cos(yaw) - strafe * Math.sin(yaw)) * speed;
+      if (moving && validPosition(player.x + dx, player.z)) player.x += dx;
+      if (moving && validPosition(player.x, player.z + dz)) player.z += dz;
+      character.group.position.copy(player);
+      character.group.position.y = seated ? -.095 : 0;
+      character.group.rotation.y = seated ? -Math.PI / 2 : moving ? Math.atan2(-dx, -dz) : yaw;
+      phase += moving ? dt * 12 : 0;
+      for (const [i, { hip, knee }] of character.legs.entries()) {
+        hip.rotation.x = seated ? Math.PI / 2 : moving ? Math.sin(phase + i * Math.PI) * .52 : 0;
+        knee.rotation.x = seated ? -Math.PI / 2 : 0;
+        character.arms[i].rotation.x = seated ? .16 : -hip.rotation.x;
+      }
+      const benchReachable = seated || benchDistance() <= 1.32;
+      if (benchReachable !== nearBench) {
+        nearBench = benchReachable;
+        onBench?.(nearBench, seated);
+      }
+      const back = vector(Math.sin(yaw), 0, Math.cos(yaw));
+      let distance = 2.45;
+      while (distance > .55 && !validPosition(player.x + back.x * distance, player.z + back.z * distance)) distance -= .15;
+      camera.position.copy(player).addScaledVector(back, distance);
+      camera.position.y = seated ? 1.66 : 1.86;
+      camera.lookAt(player.x - back.x * 2.6, (seated ? 1.23 : 1.34) + pitch * 4, player.z - back.z * 2.6);
+      aimTimer += dt;
+      if (aimTimer > .2) { updateNearest(); aimTimer = 0; }
+    } else {
+      camera.position.set(0, 23, 18);
+      camera.lookAt(0, .4, -.7);
+    }
+    renderer.render(scene, camera);
+  });
+
+  function free(root) {
+    const resources = new Set();
+    root.traverse(node => {
+      if (node.geometry) resources.add(node.geometry);
+      if (node.material) {
+        if (node.material.map) resources.add(node.material.map);
+        resources.add(node.material);
+      }
+    });
+    for (const resource of resources) resource.dispose();
+  }
+
+  return {
+    enter(choice) {
+      if (character) { scene.remove(character.group); free(character.group); }
+      character = avatar(choice);
+      scene.add(character.group);
+      player.set(-7.38, 0, -5.57);
+      yaw = -Math.PI / 2;
+      pitch = .02;
+      walking = true;
+    },
+    leave() {
+      walking = false;
+      seated = false;
+      nearBench = false;
+      onBench?.(false, false);
+      pressed.clear();
+      if (character) { scene.remove(character.group); free(character.group); character = undefined; }
+      releaseClip();
+      focused = undefined;
+      onCaption?.('');
+    },
+    toggleSeat,
+    press(key, hold) { if (hold) pressed.add(key); else pressed.delete(key); },
+    sound(value) {
+      muted = !value;
+      if (currentClip?.video) currentClip.video.muted = muted;
+    },
+    dispose() {
+      releaseClip();
+      disposed = true;
+      events.abort();
+      observer.disconnect();
+      renderer.setAnimationLoop(null);
+      free(scene);
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}

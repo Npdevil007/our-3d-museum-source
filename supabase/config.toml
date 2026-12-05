@@ -1,0 +1,4 @@
+project_id = "our-museum"
+
+[functions.museum]
+verify_jwt = false

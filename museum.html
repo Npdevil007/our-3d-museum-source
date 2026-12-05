@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Visit | Our Museum</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="visitor">
+  <div id="world"></div>
+  <main id="welcome" class="welcome">
+    <div class="welcome-content">
+      <a href="./" class="wordmark">Our Museum</a>
+      <p id="greeting"></p>
+      <h1 id="title">Opening the gallery…</h1>
+      <blockquote id="note" hidden></blockquote>
+      <p id="from" hidden></p>
+      <p id="visit-status" role="status"></p>
+      <form id="enter" hidden>
+        <fieldset>
+          <legend>Choose your character</legend>
+          <div class="character">
+            <label><input type="radio" name="character" value="Kai" checked> Kai</label>
+            <label><input type="radio" name="character" value="Mira"> Mira</label>
+          </div>
+          <label>Display name <input name="display" maxlength="40" placeholder="Kai" autocomplete="off"></label>
+          <button>Enter museum</button>
+        </fieldset>
+      </form>
+    </div>
+  </main>
+  <div id="controls" hidden>
+    <div class="tour-bar">
+      <button id="leave" class="quiet">Welcome screen</button>
+      <p id="visitor-name"></p>
+      <button id="seat" class="quiet" hidden>Sit on bench</button>
+      <button id="sound" class="quiet" aria-pressed="false">Sound off</button>
+    </div>
+    <div id="tour-info" aria-live="polite"><p id="caption"></p><p id="clip-status"></p></div>
+    <p class="keys">WASD to move · Arrow keys or drag to look · E to sit or stand</p>
+    <div id="touch" aria-label="Movement controls">
+      <button data-key="KeyW" aria-label="Walk forward">↑</button>
+      <button data-key="KeyA" aria-label="Step left">←</button>
+      <button data-key="KeyS" aria-label="Walk back">↓</button>
+      <button data-key="KeyD" aria-label="Step right">→</button>
+    </div>
+  </div>
+  <script type="module" src="./js/visit.js"></script>
+</body>
+</html>
