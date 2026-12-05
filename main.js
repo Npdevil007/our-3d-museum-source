@@ -4,6 +4,7 @@ const details = document.querySelector('#details');
 const upload = document.querySelector('#upload');
 const bulk = document.querySelector('#bulk-upload');
 const bulkFiles = document.querySelector('#bulk-files');
+const bulkCapacity = document.querySelector('#bulk-capacity');
 const bulkQueue = document.querySelector('#bulk-queue');
 const bulkButton = bulk.querySelector('button');
 let selected = [];
@@ -17,6 +18,7 @@ const locations = [
   'Divider, right upper', 'Divider, right lower', 'Easel, front', 'Easel, back',
   'North wall', 'Right wall, lower', 'Right wall, upper',
 ];
+const FRAME_LIMIT = locations.length;
 const mediaPreview = document.querySelector('#media-preview');
 const slotSelect = upload.elements.slot;
 let credentials;
@@ -34,12 +36,19 @@ function editRequest(resource = '', options) {
   return museumRequest('/edit/' + credentials.id + resource, { ...options, credentials });
 }
 
+function remainingFrames() {
+  return Math.max(0, FRAME_LIMIT - (museum?.items.length ?? 0));
+}
+
 function lock() {
   for (const control of document.querySelectorAll('form button, form input, form select, form textarea, #items button, #items input, #items select')) {
     control.disabled = busy || expired;
   }
   publish.querySelector('button').disabled = busy || expired || !publish.querySelector('input').checked;
-  bulkFiles.disabled = busy || expired || museum?.items.length === 15;
+  const remaining = remainingFrames();
+  const capacity = remaining === 1 ? '1 frame available.' : `${remaining} frames available.`;
+  if (bulkCapacity.textContent !== capacity) bulkCapacity.textContent = capacity;
+  bulkFiles.disabled = busy || expired || remaining === 0;
   bulkButton.disabled = bulkFiles.disabled || !selected.some(entry => !entry.saved);
 }
 
@@ -258,9 +267,18 @@ function renderQueue() {
 }
 
 bulkFiles.addEventListener('change', () => {
-  selected = Array.from(bulkFiles.files, file => ({ file, message: 'Ready to add' }));
+  const files = Array.from(bulkFiles.files);
+  const remaining = remainingFrames();
+  const tooMany = files.length > remaining;
+  if (tooMany) bulkFiles.value = '';
+  selected = tooMany ? [] : files.map(file => ({ file, message: 'Ready to add' }));
   renderQueue();
   lock();
+  if (tooMany) {
+    bulkCapacity.textContent = remaining
+      ? `You selected ${files.length} files. Choose ${remaining} or fewer.`
+      : 'All frames are full. Replace an existing frame to add another file.';
+  }
 });
 
 bulk.addEventListener('submit', event => {
