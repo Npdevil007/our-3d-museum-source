@@ -14,7 +14,7 @@ const fields = ['title', 'creator', 'recipient', 'note', 'theme'];
 const locations = [
   'Left wall, upper', 'Left wall, lower', 'Upper pedestal', 'Lower pedestal',
   'Divider, left upper', 'Divider, left lower', 'South wall, left', 'South wall, right',
-  'Divider, right upper', 'Divider, right lower', 'Easel, top', 'Easel, bottom',
+  'Divider, right upper', 'Divider, right lower', 'Easel, front', 'Easel, back',
   'North wall', 'Right wall, lower', 'Right wall, upper',
 ];
 const mediaPreview = document.querySelector('#media-preview');

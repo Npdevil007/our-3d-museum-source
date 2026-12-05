@@ -8,8 +8,12 @@ const palettes = {
   sage: { wall: '#bbc4aa', partition: '#aab599', floor: '#a27e57', bronze: '#795b39', light: '#fff0d5' },
 };
 
-const frame = (position, angle, width = 2.3, height = 1.68) => ({ position, angle, width, height });
+const frame = (position, angle, width = 2.3, height = 1.68, tilt = 0) => ({ position, angle, width, height, tilt });
 const side = Math.PI / 2;
+const easel = { x: 3.57, y: .92, z: -2.21, length: 1.91, tilt: .32, thickness: .10 };
+const spread = Math.sin(easel.tilt) * easel.length / 2;
+const easelFrameY = easel.y + .20 * Math.cos(easel.tilt) + .055 * Math.sin(easel.tilt);
+const easelFrameZ = spread - .20 * Math.sin(easel.tilt) + .055 * Math.cos(easel.tilt);
 const placements = [
   frame([-7.92, 1.94, -2.9], side),
   frame([-7.92, 1.94, 2.2], side),
@@ -21,8 +25,8 @@ const placements = [
   frame([2.61, 1.94, 7.92], Math.PI),
   frame([.321, 1.94, -4.55], side),
   frame([.321, 1.94, -.28], side),
-  frame([3.57, 1.53, -2.148], 0, .76, .42),
-  frame([3.57, .91, -2.148], 0, .76, .42),
+  frame([easel.x, easelFrameY, easel.z + easelFrameZ], 0, 1.05, .96, -easel.tilt),
+  frame([easel.x, easelFrameY, easel.z - easelFrameZ], Math.PI, 1.05, .96, -easel.tilt),
   frame([3.09, 1.94, -7.92], 0),
   frame([7.92, 1.94, 2.22], -side),
   frame([7.92, 1.94, -3.13], -side),
@@ -186,7 +190,6 @@ function exhibitFrame(group, placement, finish, video) {
     toneMapped: false,
   }));
   const depth = placement.width <= 1.1 ? .63 : 1;
-  const marginScale = placement.width <= .8 ? .33 : depth;
   const reveal = video ? .015 : .037;
   const matWidth = video ? .024 : .115;
   const moulding = video ? .075 : .109;
@@ -200,7 +203,7 @@ function exhibitFrame(group, placement, finish, video) {
     { margin: reveal + matWidth + .021, z: .122, thickness: .027, surface: finish.mat },
     { margin: reveal, z: .139, thickness: .015, surface: finish.lip },
   ].map(({ margin, z, thickness, surface }) => ({
-    margin: margin * marginScale,
+    margin: margin * depth,
     mesh: box(group, [1, 1, thickness * depth], [0, 0, z * depth], surface, thickness * depth * .24),
   }));
 
@@ -300,11 +303,23 @@ export function createGallery(container, { museum, demo = false, interactive = t
     cylinder(scene, [-4.15, .92, z], .82, .8, .15, plinth);
     box(scene, [.44, .09, .28], [-4.15, 1.04, z], darkWood, .025);
   }
-  box(scene, [1.04, 1.48, .1], [3.57, 1.16, -2.21], wood, .03);
-  rod(scene, [3.09, .05, -1.88], [3.29, 1.92, -2.22], .047, darkWood);
-  rod(scene, [4.05, .05, -1.88], [3.85, 1.92, -2.22], .047, darkWood);
-  rod(scene, [3.57, .05, -2.91], [3.57, 1.77, -2.2], .04, darkWood);
-  box(scene, [1.28, .075, .25], [3.57, .43, -2.16], wood, .022);
+  for (const facing of [1, -1]) {
+    const side = new T.Group();
+    side.position.set(easel.x, easel.y, easel.z + facing * spread);
+    side.rotation.y = facing === 1 ? 0 : Math.PI;
+    side.rotateX(-easel.tilt);
+    scene.add(side);
+
+    box(side, [1.47, 1.34, easel.thickness], [0, .20, 0], wood, .034);
+    for (const x of [-.68, .68]) {
+      box(side, [.11, easel.length, .105], [x, 0, -.028], darkWood, .026);
+    }
+    box(side, [1.40, .088, .14], [0, -.48, .055], darkWood, .019);
+  }
+  for (const xOffset of [-.52, .52]) {
+    box(scene, [.17, .068, .18],
+      [easel.x + xOffset, easel.y + easel.length * Math.cos(easel.tilt) / 2, easel.z], band, .018);
+  }
 
   for (const x of [-4, 4]) for (const z of [-4, 3]) {
     const roomLight = new T.PointLight(style.light, 46, 14, 2);
@@ -342,6 +357,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
     const group = new T.Group();
     group.position.set(...placement.position);
     group.rotation.y = placement.angle;
+    group.rotateX(placement.tilt);
     scene.add(group);
     const item = museum?.items.find(row => row.slot === slot);
     const video = item?.kind === 'video';
@@ -358,7 +374,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
     group.add(label);
     const fit = (width, height) => {
       const { fittedWidth, fittedHeight } = frame.fit(width, height);
-      if (placement.width <= 1.1) {
+      if (placement.height <= .68) {
         label.position.set(fittedWidth / 2 + .26, -fittedHeight / 2 + .06, .105);
       } else {
         label.position.set(fittedWidth / 2 - .15, -fittedHeight / 2 - .36, .155);
@@ -401,7 +417,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
     if (Math.hypot(cornerX, cornerZ) > 1.46) return false;
     if (Math.abs(x) < .53 && z < 3.58) return false;
     if ([-2.45, 3.25].some(at => Math.hypot(x + 4.15, z - at) < 1.02)) return false;
-    if (x > 2.84 && x < 4.28 && z > -3.08 && z < -1.72) return false;
+    if (Math.abs(x - easel.x) < 1.05 && Math.abs(z - easel.z) < .79) return false;
     return !(Math.abs(x - benchAt.x) < .54 && Math.abs(z - benchAt.z) < benchAt.halfLength + .18);
   };
 
