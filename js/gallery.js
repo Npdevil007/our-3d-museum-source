@@ -180,6 +180,48 @@ function rod(scene, start, end, radius, surface) {
   rodMesh.quaternion.setFromUnitVectors(vector(0, 1, 0), direction.normalize());
 }
 
+function exhibitFrame(group, placement, finish, video) {
+  const screen = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+    color: '#ffffff',
+    toneMapped: false,
+  }));
+  const depth = placement.width <= 1.1 ? .63 : 1;
+  const marginScale = placement.width <= .8 ? .33 : depth;
+  const reveal = video ? .015 : .037;
+  const matWidth = video ? .024 : .115;
+  const moulding = video ? .075 : .109;
+  const outer = reveal + matWidth + moulding;
+
+  // Stacked bevels expose the material around each inner layer.
+  const layers = [
+    { margin: outer + .013, z: .015, thickness: .032, surface: finish.shadow },
+    { margin: outer, z: .054, thickness: .097, surface: finish.outer },
+    { margin: reveal + matWidth + .048, z: .103, thickness: .036, surface: finish.edge },
+    { margin: reveal + matWidth + .021, z: .122, thickness: .027, surface: finish.mat },
+    { margin: reveal, z: .139, thickness: .015, surface: finish.lip },
+  ].map(({ margin, z, thickness, surface }) => ({
+    margin: margin * marginScale,
+    mesh: box(group, [1, 1, thickness * depth], [0, 0, z * depth], surface, thickness * depth * .24),
+  }));
+
+  screen.position.z = .149 * depth;
+  group.add(screen);
+
+  return {
+    screen,
+    fit(width, height) {
+      const scale = Math.min(placement.width / width, placement.height / height);
+      const fittedWidth = width * scale;
+      const fittedHeight = height * scale;
+      screen.scale.set(fittedWidth, fittedHeight, 1);
+      for (const { margin, mesh } of layers) {
+        mesh.scale.set(fittedWidth + margin * 2, fittedHeight + margin * 2, 1);
+      }
+      return { fittedWidth, fittedHeight };
+    },
+  };
+}
+
 function avatar(character) {
   const group = new T.Group();
   const suit = material(character === 'Mira' ? '#a75347' : '#435973');
@@ -278,6 +320,20 @@ export function createGallery(container, { museum, demo = false, interactive = t
   }
   box(scene, [.42, .035, 1.64], [-7.92, .02, -5.57], band, .016);
 
+  const photoFinish = {
+    shadow: material('#30231a'),
+    outer: material('#593724', { roughness: .62 }),
+    edge: material('#b99055', { metalness: .2, roughness: .52 }),
+    mat: material('#f0e6d0', { roughness: 1 }),
+    lip: material('#8c755b', { roughness: .94 }),
+  };
+  const clipFinish = {
+    shadow: material('#232226'),
+    outer: material('#303637', { metalness: .16, roughness: .46 }),
+    edge: material('#b69b6c', { metalness: .25, roughness: .43 }),
+    mat: material('#41494b', { roughness: .7 }),
+    lip: material('#24292b'),
+  };
   const frames = [];
   const textureLoader = new T.TextureLoader();
   let disposed = false;
@@ -289,42 +345,41 @@ export function createGallery(container, { museum, demo = false, interactive = t
     scene.add(group);
     const item = museum?.items.find(row => row.slot === slot);
     const video = item?.kind === 'video';
-    const frameMaterial = video ? material('#302824', { metalness: .37 }) : band;
-    const border = box(group, [1, 1, .09], [0, 0, .04], frameMaterial, .035);
-    const screen = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
-      color: item || demo ? '#ffffff' : '#55463b',
-    }));
-    screen.position.z = .096;
-    group.add(screen);
-    const entry = { item, group, screen, border, poster: null, animation: null };
+    const frame = exhibitFrame(group, placement, video ? clipFinish : photoFinish, video);
+    const { screen } = frame;
+    screen.material.color.set('#675747');
+    const entry = { item, group, screen, poster: null, animation: null };
     frames.push(entry);
+
+    const label = new T.Mesh(
+      new T.PlaneGeometry(.3, .18),
+      new T.MeshBasicMaterial({ map: frameLabel(slot, video), toneMapped: false }),
+    );
+    group.add(label);
+    const fit = (width, height) => {
+      const { fittedWidth, fittedHeight } = frame.fit(width, height);
+      if (placement.width <= 1.1) {
+        label.position.set(fittedWidth / 2 + .26, -fittedHeight / 2 + .06, .105);
+      } else {
+        label.position.set(fittedWidth / 2 - .15, -fittedHeight / 2 - .36, .155);
+      }
+    };
+    fit(placement.width, placement.height);
 
     const apply = texture => {
       if (disposed) { texture.dispose(); return; }
       texture.colorSpace = T.SRGBColorSpace;
-      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-      const { width, height } = texture.image;
-      const scale = Math.min(placement.width / width, placement.height / height);
-      screen.scale.set(width * scale, height * scale, 1);
-      border.scale.set(width * scale + .16, height * scale + .16, 1);
+      texture.anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy());
+      fit(texture.image.width, texture.image.height);
       entry.poster = texture;
       if (!entry.animation) {
+        screen.material.color.set('#ffffff');
         screen.material.map = texture;
         screen.material.needsUpdate = true;
       }
     };
     if (item) textureLoader.load(item.image, apply, undefined, () => {});
     else if (demo) apply(art(slot));
-    else {
-      screen.scale.set(placement.width * .8, placement.height * .75, 1);
-      border.scale.set(placement.width * .8 + .16, placement.height * .75 + .16, 1);
-    }
-    const label = new T.Mesh(
-      new T.PlaneGeometry(.3, .18),
-      new T.MeshBasicMaterial({ map: frameLabel(slot, video) }),
-    );
-    label.position.set(placement.width / 2 + .14, -.09, .125);
-    group.add(label);
   }
 
   const player = vector(-7.38, 0, -5.57);
@@ -387,6 +442,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
       clip.texture = new T.VideoTexture(video);
       clip.texture.colorSpace = T.SRGBColorSpace;
       frame.animation = clip.texture;
+      frame.screen.material.color.set('#ffffff');
       frame.screen.material.map = clip.texture;
       frame.screen.material.needsUpdate = true;
     } catch {
