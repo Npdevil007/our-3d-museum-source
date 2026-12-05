@@ -86,10 +86,47 @@ try {
       const fallback = document.createElement('div');
       fallback.className = 'item-grid';
       for (const item of museum.items) {
+        const frame = document.createElement('div');
+        const label = item.caption || `Frame ${item.slot}`;
         const image = document.createElement('img');
         image.src = item.image;
-        image.alt = item.caption || `Frame ${item.slot}`;
-        fallback.append(image);
+        image.alt = label;
+        frame.append(image);
+        if (item.kind === 'video') {
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.textContent = `Load clip: ${label}`;
+          play.onclick = async () => {
+            play.disabled = true;
+            try {
+              const { url } = await museumRequest(path + '/clip/' + item.id, { credentials });
+              if (!frame.isConnected) return;
+              const video = document.createElement('video');
+              video.controls = true;
+              video.playsInline = true;
+              video.poster = item.image;
+              video.width = 240;
+              video.setAttribute('aria-label', label);
+              video.addEventListener('error', () => {
+                video.remove();
+                image.hidden = false;
+                play.hidden = false;
+                play.disabled = false;
+                play.textContent = `Retry clip: ${label}`;
+              }, { once: true });
+              frame.append(video);
+              image.hidden = true;
+              play.hidden = true;
+              video.src = url;
+              video.play().catch(() => {});
+            } catch {
+              play.textContent = `Retry clip: ${label}`;
+              play.disabled = false;
+            }
+          };
+          frame.append(play);
+        }
+        fallback.append(frame);
       }
       document.querySelector('.welcome-content').append(fallback);
     }
