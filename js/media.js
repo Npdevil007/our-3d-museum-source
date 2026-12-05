@@ -47,7 +47,7 @@ async function decodePhoto(file) {
 export async function readMediaFile(file) {
   if (!file.size) throw new Error('This file is empty. Select a local copy and retry.');
   try {
-    return new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+    await file.slice(0, 64).arrayBuffer();
   } catch {
     throw new Error('The browser could not read this file. Download it to your device, select it again, and retry.');
   }
