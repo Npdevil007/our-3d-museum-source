@@ -25,6 +25,7 @@ function checked<T>({ data, error }: { data: T; error: { code?: string; message:
     EDIT_DENIED: [404, 'This edit link is unavailable or expired.'],
     INVALID_SLOT: [400, 'Select a different frame.'],
     UPLOAD_IN_PROGRESS: [409, 'Wait for the upload to finish before moving this item.'],
+    FRAME_OCCUPIED: [409, 'That frame was filled in another edit. Add the selected file again to use the next open frame.'],
     VIDEO_LIMIT: [409, 'A museum can contain up to five videos.'],
     STORAGE_FULL: [503, 'Museum storage is full. Try again after space becomes available.'],
     UPLOAD_NOT_PENDING: [409, 'The upload expired. Please try again.'],
@@ -198,7 +199,8 @@ async function upload(req: Request, museumId: string, hash: string, slot: number
     await validateWebp(file, limit.image, 2048);
   }
 
-  const id = checked(await db.rpc('museum_reserve', {
+  const reserve = form.get('addOnly') === 'true' ? 'museum_reserve_empty' : 'museum_reserve';
+  const id = checked(await db.rpc(reserve, {
     p_museum: museumId, p_hash: hash, p_slot: slot, p_kind: kind,
     p_bytes: file.size, p_poster: poster instanceof Blob ? poster.size : 0, p_caption: caption,
   }));

@@ -2,6 +2,11 @@ import { deadline, editUrl, museumRequest, readEditLink, viewUrl } from './js/ap
 
 const details = document.querySelector('#details');
 const upload = document.querySelector('#upload');
+const bulk = document.querySelector('#bulk-upload');
+const bulkFiles = document.querySelector('#bulk-files');
+const bulkQueue = document.querySelector('#bulk-queue');
+const bulkButton = bulk.querySelector('button');
+let selected = [];
 const publish = document.querySelector('#publish');
 const status = document.querySelector('#status');
 const itemGrid = document.querySelector('#items');
@@ -34,6 +39,8 @@ function lock() {
     control.disabled = busy || expired;
   }
   publish.querySelector('button').disabled = busy || expired || !publish.querySelector('input').checked;
+  bulkFiles.disabled = busy || expired || museum?.items.length === 15;
+  bulkButton.disabled = bulkFiles.disabled || !selected.some(entry => !entry.saved);
 }
 
 async function run(action, success) {
@@ -42,8 +49,8 @@ async function run(action, success) {
   lock();
   report('Saving…');
   try {
-    await action();
-    report(success);
+    const message = await action();
+    report(message ?? success);
   } catch (error) {
     report(error.message);
   } finally {
@@ -207,26 +214,113 @@ upload.elements.media.addEventListener('change', async () => {
   }
 });
 
+async function uploadFile(file, { slot, caption = '', crop = 0, start, end, addOnly = false, progress = report }) {
+  const { compressPhoto, openClip, prepareClip } = await import('./js/media.js');
+  const data = new FormData();
+  data.append('caption', caption);
+  if (addOnly) data.append('addOnly', 'true');
+
+  if (isVideo(file)) {
+    if (addOnly) {
+      const { input, duration } = await openClip(file);
+      input.dispose();
+      if (duration > 15) throw new Error('Use Crop, trim, or replace a frame to shorten this clip to 15 seconds.');
+      start = 0;
+      end = duration;
+    }
+    const result = await prepareClip(file, start, end, progress);
+    data.append('kind', 'video');
+    data.append('file', result.file, 'clip.mp4');
+    data.append('poster', result.poster, 'poster.webp');
+  } else {
+    data.append('kind', 'image');
+    data.append('file', await compressPhoto(file, Number(crop)), 'photo.webp');
+  }
+
+  progress('Uploading…');
+  return editRequest('/slot/' + slot, { method: 'PUT', data });
+}
+
+function renderQueue() {
+  bulkQueue.hidden = selected.length === 0;
+  bulkQueue.replaceChildren();
+  for (const entry of selected) {
+    const row = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = entry.file.name;
+    const message = document.createElement('span');
+    message.textContent = entry.message;
+    if (entry.failed) message.dataset.error = '';
+    row.append(name, message);
+    bulkQueue.append(row);
+  }
+}
+
+bulkFiles.addEventListener('change', () => {
+  selected = Array.from(bulkFiles.files, file => ({ file, message: 'Ready to add' }));
+  renderQueue();
+  lock();
+});
+
+bulk.addEventListener('submit', event => {
+  event.preventDefault();
+  const pending = selected.filter(entry => !entry.saved);
+  if (!pending.length) return;
+
+  run(async () => {
+    await refresh();
+    let added = 0;
+    for (const [index, entry] of pending.entries()) {
+      if (expired) break;
+      const slot = locations.findIndex((_, i) => !museum.items.some(item => item.slot === i + 1)) + 1;
+      entry.failed = false;
+      if (!slot) {
+        entry.message = 'All 15 frames are full.';
+        entry.failed = true;
+      } else if (isVideo(entry.file) && museum.items.filter(item => item.kind === 'video').length >= 5) {
+        entry.message = 'This museum already has 5 clips.';
+        entry.failed = true;
+      } else {
+        report(`Adding file ${index + 1} of ${pending.length}…`);
+        try {
+          const result = await uploadFile(entry.file, { slot, addOnly: true, progress: message => {
+            entry.message = message;
+            renderQueue();
+          } });
+          entry.message = `Added to frame ${slot}`;
+          entry.saved = true;
+          // Keep the next assignment correct even if the final gallery reload fails.
+          museum.items.push({ id: result.id, slot, kind: isVideo(entry.file) ? 'video' : 'image' });
+          added++;
+        } catch (error) {
+          entry.message = error.message;
+          entry.failed = true;
+          renderQueue();
+          // A network error can arrive after the server has already accepted a file.
+          await refresh();
+        }
+      }
+      renderQueue();
+    }
+
+    await refresh();
+    if (pending.every(entry => entry.saved)) bulkFiles.value = '';
+    const missed = pending.length - added;
+    return missed
+      ? `${added} added. ${missed} could not be added. See the file list for details.`
+      : `${added} ${added === 1 ? 'file' : 'files'} added to your gallery.`;
+  });
+});
+
 upload.addEventListener('submit', event => {
   event.preventDefault();
   const file = upload.elements.media.files[0];
   if (!file) return;
-  const { slot, caption, crop, start, end } = Object.fromEntries(new FormData(upload));
+  const settings = Object.fromEntries(new FormData(upload));
+  if (museum.items.some(item => item.slot === Number(settings.slot)) && !confirm('Replace the item in this frame?')) return;
+
   run(async () => {
-    const { compressPhoto, prepareClip } = await import('./js/media.js');
-    const data = new FormData();
-    data.append('caption', caption);
-    if (isVideo(file)) {
-      const result = await prepareClip(file, start, end, report);
-      data.append('kind', 'video');
-      data.append('file', result.file, 'clip.mp4');
-      data.append('poster', result.poster, 'poster.webp');
-    } else {
-      data.append('kind', 'image');
-      data.append('file', await compressPhoto(file, Number(crop)), 'photo.webp');
-    }
-    report('Uploading media…');
-    await editRequest('/slot/' + slot, { method: 'PUT', data });
+    await uploadFile(file, settings);
     upload.reset();
     ++fileVersion;
     clearPreview();

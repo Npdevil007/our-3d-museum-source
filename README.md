@@ -14,13 +14,13 @@ npm run dev
 
 The gallery demo can run without Supabase. The editor and shared links require the API URL in `.env.local`. Treat the edit link as a password. The API stores a hash of its random token. The link token uses a URL fragment and is sent to Supabase in a request header.
 
-Uploads are compressed in the browser. Photos can be cropped before conversion to WebP and are resized to at most 2048 px on the long edge. A museum can contain up to five H.264 MP4 clips. Each accepted clip runs up to 15 seconds and is at most 20 MB. Browser compression targets 720p when supported. Already-compliant files can be uploaded directly. MP4 clips are trimmed before upload, and a WebP poster is displayed until a visitor approaches.
+Choose multiple photos and clips together to fill the next open frames. Use **Crop, trim, or replace a frame** for individual adjustments. Uploads are compressed in the browser. Photos can be cropped before conversion to WebP and are resized to at most 2048 px on the long edge. A museum can contain up to five H.264 MP4 clips. Each accepted clip runs up to 15 seconds and is at most 20 MB. Browser compression targets 720p when supported. Already-compliant files can be uploaded directly. MP4 clips are trimmed before upload, and a WebP poster is displayed until a visitor approaches.
 
 ## Supabase Free backend
 
 The museum API and cleanup job are set up on Supabase project `ubiedoyqlgstendiuqmi`. Run these setup steps only for a new project.
 
-1. Apply `supabase/migrations/20261205000000_museum.sql` to the intended project. It creates the museum tables, the private media bucket, the service-role-only RPCs, and database-generated rate and maintenance secrets.
+1. Apply the SQL files in `supabase/migrations` in filename order. They set up the museum tables, private media bucket, service-role-only functions, and upload checks.
 2. Deploy `supabase/functions/museum` as the `museum` Edge Function using the project’s Supabase CLI or connector. Preserve its `verify_jwt = false` setting so guests can create drafts. The function checks a secret edit token on every creator write after initial draft creation. Leave the service-role key in the Edge Function environment.
 3. Apply `deployment/schedule.sql` after the API is deployed. It schedules daily media cleanup at 02:15 UTC. The API stops serving museums 15 days after creation. Cleanup deletes files before their database records. Check the Cron run history and the Edge Function logs after the first run.
 

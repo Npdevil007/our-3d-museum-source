@@ -30,24 +30,37 @@
     <section id="workspace" hidden>
       <h2>Gallery frames</h2>
       <p id="count"></p>
-      <form id="upload">
+      <form id="bulk-upload">
         <fieldset>
-          <legend>Add or replace a frame</legend>
-          <label>Frame<select name="slot" required></select></label>
-          <label>Photo or MP4 clip<input name="media" type="file" accept="image/*,video/mp4,.mp4" required></label>
-          <label>Caption<input name="caption" maxlength="250"></label>
-          <label id="crop-options" hidden>Photo crop<select name="crop">
-            <option value="0">Original</option><option value="1">Square</option>
-            <option value="1.5">Landscape</option><option value="0.6666667">Portrait</option>
-          </select></label>
-          <div id="trim-options" class="columns" hidden>
-            <label>Start (seconds)<input name="start" type="number" min="0" step="any" value="0"></label>
-            <label>End (seconds)<input name="end" type="number" min="0" step="any"></label>
-          </div>
-          <div id="media-preview"></div>
-          <button type="submit">Upload to frame</button>
+          <legend>Add photos and clips</legend>
+          <label for="bulk-files">Choose files</label>
+          <input id="bulk-files" type="file" accept="image/*,video/mp4,.mp4" multiple>
+          <p class="small">Choose several at once. We’ll fill the next open frames. MP4 clips can be up to 15 seconds.</p>
+          <ul id="bulk-queue" aria-label="Selected files" hidden></ul>
+          <button type="submit" disabled>Add selected files</button>
         </fieldset>
       </form>
+      <details id="single-upload">
+        <summary>Crop, trim, or replace a frame</summary>
+        <form id="upload">
+          <fieldset>
+            <legend>Add or replace a frame</legend>
+            <label>Frame<select name="slot" required></select></label>
+            <label>Photo or MP4 clip<input name="media" type="file" accept="image/*,video/mp4,.mp4" required></label>
+            <label>Caption<input name="caption" maxlength="250"></label>
+            <label id="crop-options" hidden>Photo crop<select name="crop">
+              <option value="0">Original</option><option value="1">Square</option>
+              <option value="1.5">Landscape</option><option value="0.6666667">Portrait</option>
+            </select></label>
+            <div id="trim-options" class="columns" hidden>
+              <label>Start (seconds)<input name="start" type="number" min="0" step="any" value="0"></label>
+              <label>End (seconds)<input name="end" type="number" min="0" step="any"></label>
+            </div>
+            <div id="media-preview"></div>
+            <button type="submit">Upload to frame</button>
+          </fieldset>
+        </form>
+      </details>
       <div id="items" class="item-grid"></div>
       <a id="preview" class="button quiet" target="_blank" rel="noopener noreferrer">Walk through preview</a>
       <section id="publish-section" class="panel">
