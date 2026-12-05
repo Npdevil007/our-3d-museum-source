@@ -1,6 +1,6 @@
 # Our 3D Museum
 
-A free, guest-created 3D museum gift. Add a title, creator and recipient names, a gift note, and up to 15 framed photos or clips. Preview the layout before publishing. Visitors can walk through as Kai or Mira and use their own display name. The marked bench in the right room supports sitting and standing with the on-screen button or **E**.
+A free, guest-created 3D museum gift. Add a title, creator and recipient names, a gift note, and up to 15 framed photos or clips. Preview the layout before publishing. Visitors can walk through as Nova or Nexus and use their own display name. The marked bench in the right room supports sitting and standing with the on-screen button or **E**.
 
 [Open the live museum](https://sushilnepali.com.np/museum/) · [Privacy policy](https://sushilnepali.com.np/museum/privacy.html)
 

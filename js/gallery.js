@@ -240,9 +240,9 @@ function exhibitFrame(group, placement, finish, video) {
 
 function avatar(character) {
   const group = new T.Group();
-  const suit = material(character === 'Mira' ? '#a75347' : '#435973');
-  const skin = material(character === 'Mira' ? '#b97c60' : '#c99372');
-  const hair = material(character === 'Mira' ? '#4c2b28' : '#292621');
+  const suit = material(character === 'Nexus' ? '#a75347' : '#435973');
+  const skin = material(character === 'Nexus' ? '#b97c60' : '#c99372');
+  const hair = material(character === 'Nexus' ? '#4c2b28' : '#292621');
   const trousers = material('#302b26');
   box(group, [.42, .5, .25], [0, .84, 0], suit, .095);
   const head = new T.Mesh(new T.SphereGeometry(.175, 14, 10), skin);
@@ -251,7 +251,7 @@ function avatar(character) {
   const cap = new T.Mesh(new T.SphereGeometry(.179, 14, 8, 0, Math.PI * 2, 0, Math.PI * .52), hair);
   cap.position.y = 1.28;
   group.add(cap);
-  if (character === 'Mira') {
+  if (character === 'Nexus') {
     const bun = new T.Mesh(new T.SphereGeometry(.085, 10, 8), hair);
     bun.position.set(0, 1.39, .13);
     group.add(bun);
