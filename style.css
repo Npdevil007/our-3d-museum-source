@@ -54,7 +54,7 @@ blockquote{margin:1rem 0;padding-left:1rem;border-left:1px solid #d3ae73;white-s
 .character{display:flex;gap:.75rem}
 .character label{padding:.45rem .7rem;border-radius:4px;border:1px solid var(--border)}
 .tour-bar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:.25rem;align-items:center;padding:.75rem;background:linear-gradient(#151512e0,transparent)}
-.tour-bar p{margin:0;text-align:center;overflow-wrap:anywhere}
+.tour-bar p{flex:1;margin:0;text-align:center;overflow-wrap:anywhere}
 .keys,#tour-info{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);text-align:center;background:#171510dd;border-radius:6px;padding:.4rem .75rem;margin:0;max-width:90vw;pointer-events:none}
 #tour-info{bottom:4rem}
 #tour-info:has(p:empty + p:empty){display:none}
@@ -105,3 +105,42 @@ blockquote{margin:1rem 0;padding-left:1rem;border-left:1px solid #d3ae73;white-s
 #bulk-queue [data-error] { color: #ffb59a; }
 #single-upload summary { width: fit-content; cursor: pointer; color: var(--paper); }
 #single-upload[open] summary { margin-bottom: .65rem; }
+
+@media(max-width:580px){.tour-bar{flex-wrap:wrap}.tour-bar p{flex-basis:100%;order:1}.tour-bar :is(button,.button){padding-inline:.55rem;font-size:.875rem}}
+
+.farewell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 1rem;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 40%, #473629, #171510 72%);
+  text-align: center;
+}
+
+.farewell-content { position: relative; z-index: 1; }
+.farewell h1 { margin: 0 0 .45em; color: var(--paper); }
+.farewell h1:focus { outline: none; }
+.farewell :is(button,.button) { margin: .2rem; }
+
+#confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#confetti span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: .38rem;
+  height: .78rem;
+  border-radius: .125rem;
+  background: #ebc782;
+}
+#confetti span:nth-child(3n) { background: #b6ceac; }
+#confetti span:nth-child(3n + 1) { background: #d68d75; }
+#confetti span:nth-child(5n) { width: .57rem; height: .57rem; border-radius: 50%; }

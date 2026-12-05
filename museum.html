@@ -31,12 +31,22 @@
       </form>
     </div>
   </main>
+  <main id="farewell" class="farewell" hidden>
+    <div id="confetti" aria-hidden="true"></div>
+    <div class="farewell-content">
+      <h1 id="farewell-title" tabindex="-1">Thank you for visiting</h1>
+      <button id="revisit">Revisit museum</button>
+      <a class="button quiet" href="./">Home</a>
+    </div>
+  </main>
   <div id="controls" hidden>
     <div class="tour-bar">
-      <button id="leave" class="quiet">Welcome screen</button>
+      <a class="button quiet" href="./">Home</a>
+      <button id="leave" class="quiet">Exit gallery</button>
       <p id="visitor-name"></p>
       <button id="seat" class="quiet" hidden>Sit on bench</button>
-      <button id="sound" class="quiet" aria-pressed="false">Sound off</button>
+      <button id="music" class="quiet" aria-pressed="true">Music on</button>
+      <button id="sound" class="quiet" aria-pressed="false">Clip sound off</button>
     </div>
     <div id="tour-info" aria-live="polite"><p id="caption"></p><p id="clip-status"></p></div>
     <p class="keys">WASD to move · Arrow keys or drag to look · E to sit or stand</p>

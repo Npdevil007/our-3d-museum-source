@@ -272,7 +272,7 @@ function avatar(character) {
   return { group, legs, arms };
 }
 
-export function createGallery(container, { museum, demo = false, interactive = true, loadClip, onCaption, onClipStatus, onBench }) {
+export function createGallery(container, { museum, demo = false, interactive = true, loadClip, onCaption, onClipStatus, onClipPlaying, onBench }) {
   const style = palettes[museum?.theme] ?? palettes.amber;
   const scene = new T.Scene();
   scene.background = new T.Color('#524937');
@@ -440,8 +440,9 @@ export function createGallery(container, { museum, demo = false, interactive = t
 
   function releaseClip() {
     if (!currentClip) return;
-    const { frame, video, texture } = currentClip;
+    const { frame, video, texture, playing } = currentClip;
     currentClip = undefined;
+    if (playing) onClipPlaying?.(false);
     frame.animation = null;
     frame.screen.material.map = frame.poster;
     frame.screen.material.needsUpdate = true;
@@ -455,8 +456,13 @@ export function createGallery(container, { museum, demo = false, interactive = t
   }
 
   async function approach(frame) {
-    const clip = { frame };
+    const clip = { frame, playing: false };
     currentClip = clip;
+    const setPlaying = playing => {
+      if (currentClip !== clip || playing === clip.playing) return;
+      clip.playing = playing;
+      onClipPlaying?.(playing);
+    };
     try {
       const url = await loadClip(frame.item);
       if (currentClip !== clip) return;
@@ -466,12 +472,17 @@ export function createGallery(container, { museum, demo = false, interactive = t
       video.playsInline = true;
       video.muted = muted;
       video.loop = true;
-      video.src = url;
+      video.addEventListener('playing', () => setPlaying(true));
+      video.addEventListener('pause', () => setPlaying(false));
+      video.addEventListener('ended', () => setPlaying(false));
       video.addEventListener('error', () => {
+        setPlaying(false);
         if (currentClip === clip) onClipStatus?.('This clip could not be loaded.');
       });
+      video.src = url;
       await video.play();
       if (currentClip !== clip) return;
+      if (!video.paused) setPlaying(true);
       clip.texture = new T.VideoTexture(video);
       clip.texture.colorSpace = T.SRGBColorSpace;
       frame.animation = clip.texture;
@@ -479,6 +490,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
       frame.screen.material.map = clip.texture;
       frame.screen.material.needsUpdate = true;
     } catch {
+      setPlaying(false);
       if (currentClip === clip) onClipStatus?.('This clip could not be played. Walk away and return to retry.');
     }
   }

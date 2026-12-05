@@ -1,22 +1,42 @@
 import { museumRequest, readEditLink } from './api.js';
 import { createGallery } from './gallery.js';
+import { createMelody } from './melody.js';
 
 const title = document.querySelector('#title');
 const welcome = document.querySelector('#welcome');
+const farewell = document.querySelector('#farewell');
+const farewellTitle = document.querySelector('#farewell-title');
+const confetti = document.querySelector('#confetti');
 const controls = document.querySelector('#controls');
 const form = document.querySelector('#enter');
 const world = document.querySelector('#world');
 const seat = document.querySelector('#seat');
 const status = document.querySelector('#visit-status');
 const query = new URLSearchParams(location.search);
+const musicButton = document.querySelector('#music');
+const melody = createMelody();
 let gallery;
 let expiryTimer;
 let soundOn = false;
+let musicOn = true;
+let inTour = false;
+let clipPlaying = false;
+
+function updateMusic() {
+  if (musicOn && inTour && !clipPlaying && !document.hidden) melody.play();
+  else melody.pause();
+  musicButton.textContent = musicOn ? 'Music on' : 'Music off';
+  musicButton.setAttribute('aria-pressed', String(musicOn));
+}
 
 function showUnavailable(message) {
   clearTimeout(expiryTimer);
+  inTour = false;
   gallery?.dispose();
   gallery = undefined;
+  melody.dispose();
+  farewell.hidden = true;
+  confetti.replaceChildren();
   welcome.hidden = false;
   controls.hidden = true;
   form.hidden = true;
@@ -52,6 +72,10 @@ try {
       },
       onCaption: caption => document.querySelector('#caption').textContent = caption,
       onClipStatus: message => document.querySelector('#clip-status').textContent = message,
+      onClipPlaying: playing => {
+        clipPlaying = playing;
+        updateMusic();
+      },
     });
     form.hidden = false;
   } catch {
@@ -91,20 +115,54 @@ form.addEventListener('submit', event => {
   const choice = form.elements.character.value;
   document.querySelector('#visitor-name').textContent = form.elements.display.value.trim() || choice;
   gallery.enter(choice);
+  inTour = true;
+  updateMusic();
   welcome.hidden = true;
   controls.hidden = false;
   document.activeElement?.blur();
 });
+function celebrate() {
+  confetti.replaceChildren();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  for (let index = 0; index < 34; index++) {
+    const piece = document.createElement('span');
+    confetti.append(piece);
+    const start = (index * 37) % 100;
+    const drift = (index % 2 ? 1 : -1) * (5 + index % 12);
+    const animation = piece.animate([
+      { transform: `translate(${start}vw, -10vh) rotate(${index * 21}deg)`, opacity: 1 },
+      { opacity: 1, offset: .7 },
+      { transform: `translate(${start + drift}vw, 105vh) rotate(${720 + index * 21}deg)`, opacity: 0 },
+    ], { duration: 1600 + index % 8 * 135, delay: index % 6 * 58, fill: 'both' });
+    animation.finished.then(() => piece.remove(), () => {});
+  }
+}
+
 document.querySelector('#leave').onclick = () => {
+  inTour = false;
   gallery?.leave();
-  welcome.hidden = false;
+  updateMusic();
   controls.hidden = true;
+  farewell.hidden = false;
+  farewellTitle.focus();
+  celebrate();
+};
+document.querySelector('#revisit').onclick = () => {
+  farewell.hidden = true;
+  confetti.replaceChildren();
+  welcome.hidden = false;
+  form.querySelector('button').focus();
 };
 seat.onclick = () => { gallery?.toggleSeat(); seat.blur(); };
+musicButton.onclick = () => {
+  musicOn = !musicOn;
+  updateMusic();
+};
 document.querySelector('#sound').onclick = event => {
   soundOn = !soundOn;
   gallery?.sound(soundOn);
-  event.currentTarget.textContent = soundOn ? 'Sound on' : 'Sound off';
+  event.currentTarget.textContent = soundOn ? 'Clip sound on' : 'Clip sound off';
   event.currentTarget.setAttribute('aria-pressed', String(soundOn));
 };
 for (const button of document.querySelectorAll('#touch button')) {
@@ -115,4 +173,13 @@ for (const button of document.querySelectorAll('#touch button')) {
   });
   button.addEventListener('lostpointercapture', () => gallery?.press(button.dataset.key, false));
 }
-addEventListener('pagehide', event => { if (!event.persisted) gallery?.dispose(); });
+document.addEventListener('visibilitychange', updateMusic);
+addEventListener('pagehide', event => {
+  melody.pause();
+  if (!event.persisted) {
+    inTour = false;
+    gallery?.dispose();
+    melody.dispose();
+  }
+});
+addEventListener('pageshow', updateMusic);
