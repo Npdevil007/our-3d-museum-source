@@ -2,6 +2,28 @@
 
 A free, guest-created 3D museum gift. Add a title, creator and recipient names, a gift note, and up to 15 framed photos or clips. Preview the layout before publishing. Visitors can walk through as Kai or Mira and use their own display name. The marked bench in the right room supports sitting and standing with the on-screen button or **E**.
 
+[Open the live museum](https://sushilnepali.com.np/museum/) · [Privacy policy](https://sushilnepali.com.np/museum/privacy.html)
+
+## Create and share a museum
+
+1. Open the editor and follow **How to create your first museum**.
+2. Create a draft, choose your files, and click **Add selected files**. Wait for the files to show **Added to frame**. Use **Crop, trim, or replace a frame** for individual adjustments.
+3. Walk through the preview, confirm the deletion date, and publish.
+4. Share the view link. Save the secret edit link privately so you can make changes later. Museum access ends 15 days after creation.
+
+Viewers on devices without WebGL can browse the photos and play clips using the fallback viewer.
+
+## Media formats and limits
+
+| Media | Accepted inputs and limits |
+| --- | --- |
+| Photos | Browser readable images such as JPEG, PNG, GIF, and WebP. Input limit is 15 MB per photo. The editor saves a WebP image up to 2048 px on the longest side. Animated images are saved as a still frame. |
+| Video | The picker offers common video formats including MP4, MOV, WebM, and MKV. Import and conversion depend on the container, codec, and browser support. Saved clips use H.264 MP4, run up to 15 seconds, and are at most 20 MB. |
+
+Each museum has **15 frames total**, including up to **5 video clips**. The editor shows how many frames are available and rejects a bulk selection that exceeds that number.
+
+The editor converts supported clips in the browser and targets 720p where supported. Already compliant H.264 MP4 clips can be uploaded directly. If a clip fails to convert, try an H.264 MP4 within the duration and size limits.
+
 ## Run locally
 
 Use Node.js 22.12+ and npm.
@@ -13,8 +35,6 @@ npm run dev
 ```
 
 The gallery demo can run without Supabase. The editor and shared links require the API URL in `.env.local`. Treat the edit link as a password. The API stores a hash of its random token. The link token uses a URL fragment and is sent to Supabase in a request header.
-
-Choose multiple photos and clips together to fill the next open frames. Use **Crop, trim, or replace a frame** for individual adjustments. Uploads are compressed in the browser. Photos can be cropped before conversion to WebP and are resized to at most 2048 px on the long edge. A museum can contain up to five H.264 MP4 clips. Each accepted clip runs up to 15 seconds and is at most 20 MB. Browser compression targets 720p when supported. Already-compliant files can be uploaded directly. MP4 clips are trimmed before upload, and a WebP poster is displayed until a visitor approaches.
 
 ## Supabase Free backend
 
