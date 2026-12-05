@@ -471,8 +471,8 @@ export function createGallery(container, { museum, demo = false, interactive = t
     const ranked = frames.filter(f => f.item).flatMap(frame => {
       const offset = frame.group.position.clone().sub(player);
       const distance = Math.hypot(offset.x, offset.z);
-      const wallNormal = vector(Math.sin(frame.group.rotation.y), 0, Math.cos(frame.group.rotation.y));
-      if (wallNormal.dot(offset) > .04) return [];
+      const outward = vector(0, 0, 1).applyQuaternion(frame.group.quaternion);
+      if (outward.x * offset.x + outward.z * offset.z > .04) return [];
       const alignment = sight.dot(vector(offset.x, 0, offset.z).normalize());
       const lookHeight = 1.34 + pitch * 4;
       const score = distance + (1 - alignment) * .65 + Math.abs(lookHeight - frame.group.position.y) * .48;
