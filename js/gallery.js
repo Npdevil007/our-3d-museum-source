@@ -239,36 +239,98 @@ function exhibitFrame(group, placement, finish, video) {
 }
 
 function avatar(character) {
+  const nova = character === 'Nova';
   const group = new T.Group();
-  const suit = material(character === 'Nexus' ? '#a75347' : '#435973');
-  const skin = material(character === 'Nexus' ? '#b97c60' : '#c99372');
-  const hair = material(character === 'Nexus' ? '#4c2b28' : '#292621');
-  const trousers = material('#302b26');
-  box(group, [.42, .5, .25], [0, .84, 0], suit, .095);
-  const head = new T.Mesh(new T.SphereGeometry(.175, 14, 10), skin);
-  head.position.y = 1.24;
-  group.add(head);
-  const cap = new T.Mesh(new T.SphereGeometry(.179, 14, 8, 0, Math.PI * 2, 0, Math.PI * .52), hair);
-  cap.position.y = 1.28;
-  group.add(cap);
-  if (character === 'Nexus') {
-    const bun = new T.Mesh(new T.SphereGeometry(.085, 10, 8), hair);
-    bun.position.set(0, 1.39, .13);
-    group.add(bun);
+  const jacket = material(nova ? '#a44868' : '#294d74');
+  const trim = material(nova ? '#f2bdad' : '#8fd1dd');
+  const shirt = material('#e8e2d9');
+  const skin = material(nova ? '#e9ae98' : '#d6a285');
+  const hair = material(nova ? '#42283e' : '#202639', { roughness: .54 });
+  const hairAccent = material(nova ? '#65405d' : '#344465', { roughness: .54 });
+  const trousers = material(nova ? '#393045' : '#222b3b');
+  const sole = material('#171a24');
+  const ink = new T.MeshBasicMaterial({ color: '#201b2a' });
+  const white = new T.MeshBasicMaterial({ color: '#fff7ee' });
+  const iris = new T.MeshBasicMaterial({ color: nova ? '#9658a7' : '#408394' });
+
+  function oval(parent, surface, position, dimensions, tilt = 0) {
+    const mesh = new T.Mesh(new T.SphereGeometry(1, 16, 12), surface);
+    mesh.position.set(...position);
+    mesh.scale.set(...dimensions);
+    mesh.rotation.z = tilt;
+    parent.add(mesh);
+    return mesh;
   }
-  const legs = [-.115, .115].map(x => {
+
+  oval(group, trousers, [0, .59, 0], [.17, .13, .108]);
+  oval(group, jacket, [0, .83, 0], [nova ? .185 : .213, .26, .127]);
+  oval(group, shirt, [0, .925, -.109], [.077, .137, .026]);
+  oval(group, trim, [0, .67, -.103], [.13, .031, .031]);
+  oval(group, skin, [0, 1.079, 0], [.075, .111, .074]);
+  for (const sign of [-1, 1]) {
+    oval(group, trim, [sign * .082, .968, -.116], [.029, .121, .022], sign * .32);
+  }
+
+  const head = new T.Group();
+  head.position.y = 1.31;
+  group.add(head);
+  oval(head, skin, [0, -.036, -.013], [.176, .198, .161]);
+  oval(head, skin, [0, -.14, -.041], [.118, .099, .113]);
+  for (const side of [-1, 1]) {
+    oval(head, skin, [side * .167, -.041, .004], [.037, .061, .039]);
+    oval(head, ink, [side * .077, -.046, -.161], [.059, .037, .016], side * .12);
+    oval(head, white, [side * .077, -.053, -.173], [.051, .028, .013], side * .12);
+    oval(head, iris, [side * .074, -.051, -.184], [.024, .027, .008]);
+    oval(head, ink, [side * .074, -.05, -.191], [.013, .022, .005]);
+    oval(head, white, [side * .074 - .008, -.041, -.196], [.007, .008, .004]);
+    oval(head, hair, [side * .083, .016, -.158], [.044, .009, .009], side * .15);
+  }
+  oval(head, skin, [0, -.094, -.163], [.024, .031, .028]);
+  oval(head, material('#8e5158'), [0, -.149, -.156], [.033, .007, .008]);
+
+  // The avatars face -Z. Layer the fringe in front of the hair cap.
+  oval(head, hair, [0, .063, .039], [.193, .188, .174]);
+  if (nova) {
+    oval(head, hair, [0, -.088, .115], [.179, .282, .101]);
+    for (const side of [-1, 1]) {
+      oval(head, hair, [side * .158, -.061, -.005], [.064, .229, .114], side * -.12);
+      oval(head, hairAccent, [side * .177, -.046, -.06], [.029, .174, .041], side * -.16);
+    }
+    oval(head, trim, [.164, .073, -.113], [.017, .058, .011], -.49);
+  } else {
+    for (const index of [-1, 0, 1]) {
+      oval(head, index === 0 ? hairAccent : hair, [index * .071, .194 - Math.abs(index) * .016, .009],
+        [.061, .103, .102], -.39 + index * .14);
+    }
+  }
+  for (const index of [-1, 0, 1]) {
+    oval(head, index === 0 ? hairAccent : hair, [index * .076, .085 + index * .013, -.108],
+      [.065, nova ? .109 : .093, .073], nova ? -.57 : -.73);
+  }
+
+  const legs = [-.099, .099].map(x => {
     const hip = new T.Group();
-    hip.position.set(x, .56, 0);
+    hip.position.set(x, .579, 0);
     group.add(hip);
-    box(hip, [.15, .26, .17], [0, -.13, 0], trousers, .04);
+    oval(hip, trousers, [0, -.133, 0], [.082, .176, .081]);
     const knee = new T.Group();
-    knee.position.y = -.24;
+    knee.position.y = -.257;
     hip.add(knee);
-    box(knee, [.148, .26, .17], [0, -.13, 0], trousers, .038);
-    box(knee, [.16, .075, .23], [0, -.277, -.035], hair, .025);
+    oval(knee, trousers, [0, -.12, 0], [.067, .147, .068]);
+    oval(knee, sole, [0, -.274, -.044], [.074, .048, .121]);
+    oval(knee, trim, [0, -.25, -.059], [.061, .039, .072]);
     return { hip, knee };
   });
-  const arms = [-.255, .255].map(x => box(group, [.11, .43, .125], [x, .8, 0], suit, .045));
+
+  const arms = [-1, 1].map(side => {
+    const arm = new T.Group();
+    arm.position.set(side * (nova ? .174 : .204), 1.008, 0);
+    oval(arm, jacket, [side * .037, -.142, 0], [.066, .182, .069], side * .17);
+    oval(arm, trim, [side * .062, -.285, 0], [.053, .049, .051]);
+    oval(arm, skin, [side * .071, -.347, -.006], [.047, .066, .045]);
+    group.add(arm);
+    return arm;
+  });
   return { group, legs, arms };
 }
 
@@ -337,10 +399,28 @@ export function createGallery(container, { museum, demo = false, interactive = t
       [easel.x + xOffset, easel.y + easel.length * Math.cos(easel.tilt) / 2, easel.z], band, .018);
   }
 
-  for (const x of [-4, 4]) for (const z of [-4, 3]) {
-    const roomLight = new T.PointLight(style.light, 46, 14, 2);
-    roomLight.position.set(x, 4.5, z);
-    scene.add(roomLight);
+  const roof = new T.Group();
+  roof.visible = false;
+  scene.add(roof);
+  const ceiling = new T.Mesh(new T.ShapeGeometry(floorOutline()),
+    material('#e9dfd1', { side: T.DoubleSide }));
+  ceiling.rotation.x = -Math.PI / 2;
+  ceiling.position.y = 3.45;
+  roof.add(ceiling);
+  const ceilingTrim = material('#48362d');
+  const diffuser = new T.MeshBasicMaterial({ color: style.light });
+  for (const x of [-4, 4]) {
+    box(roof, [2.2, .09, 11.4], [x, 3.40, 0], ceilingTrim);
+    for (const offset of [-.94, .94]) {
+      box(roof, [.045, .025, 10.95], [x + offset, 3.343, 0], diffuser);
+    }
+    for (const z of [-4, 3]) {
+      cylinder(roof, [x, 3.31, z], .37, .37, .075, ceilingTrim);
+      cylinder(roof, [x, 3.264, z], .29, .29, .024, diffuser);
+      const roomLight = new T.PointLight(style.light, 39, 12, 2);
+      roomLight.position.set(x, 3.18, z);
+      scene.add(roomLight);
+    }
   }
   const benchWood = material('#8b542f', { roughness: .64 });
   for (const offset of [-.205, 0, .205]) {
@@ -427,6 +507,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
   let currentClip;
   let phase = 0;
   const pressed = new Set();
+  const movement = new T.Vector2();
   const inputKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   const validPosition = (x, z) => {
     const cornerX = Math.max(Math.abs(x) - 6.24, 0);
@@ -531,7 +612,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
     pressed.add(event.code);
   }
   const keyup = event => pressed.delete(event.code);
-  const blur = () => pressed.clear();
+  const blur = () => { pressed.clear(); movement.set(0, 0); };
   let pointer;
   const pointerDown = event => {
     if (!walking || pointer) return;
@@ -585,10 +666,10 @@ export function createGallery(container, { museum, demo = false, interactive = t
     if (walking) {
       yaw += ((pressed.has('ArrowLeft') ? 1 : 0) - (pressed.has('ArrowRight') ? 1 : 0)) * 1.9 * dt;
       pitch = T.MathUtils.clamp(pitch + ((pressed.has('ArrowUp') ? 1 : 0) - (pressed.has('ArrowDown') ? 1 : 0)) * dt, -.57, .57);
-      const forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
-      const strafe = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
+      const forward = movement.y + Number(pressed.has('KeyW')) - Number(pressed.has('KeyS'));
+      const strafe = movement.x + Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
       const moving = !seated && Boolean(forward || strafe);
-      const speed = 3.2 * dt / (Math.hypot(forward, strafe) || 1);
+      const speed = 3.2 * dt / Math.max(1, Math.hypot(forward, strafe));
       const dx = (strafe * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
       const dz = (-forward * Math.cos(yaw) - strafe * Math.sin(yaw)) * speed;
       if (moving && validPosition(player.x + dx, player.z)) player.x += dx;
@@ -619,6 +700,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
       camera.position.set(0, 23, 18);
       camera.lookAt(0, .4, -.7);
     }
+    roof.visible = walking;
     renderer.render(scene, camera);
   });
 
@@ -649,14 +731,14 @@ export function createGallery(container, { museum, demo = false, interactive = t
       seated = false;
       nearBench = false;
       onBench?.(false, false);
-      pressed.clear();
+      blur();
       if (character) { scene.remove(character.group); free(character.group); character = undefined; }
       releaseClip();
       focused = undefined;
       onCaption?.('');
     },
     toggleSeat,
-    press(key, hold) { if (hold) pressed.add(key); else pressed.delete(key); },
+    move(x, y) { movement.set(x, y); },
     sound(value) {
       muted = !value;
       if (currentClip?.video) currentClip.video.muted = muted;

@@ -180,6 +180,7 @@ function celebrate() {
 
 document.querySelector('#leave').onclick = () => {
   inTour = false;
+  resetJoystick();
   gallery?.leave();
   updateMusic();
   controls.hidden = true;
@@ -204,16 +205,46 @@ document.querySelector('#sound').onclick = event => {
   event.currentTarget.textContent = soundOn ? 'Clip sound on' : 'Clip sound off';
   event.currentTarget.setAttribute('aria-pressed', String(soundOn));
 };
-for (const button of document.querySelectorAll('#touch button')) {
-  button.addEventListener('pointerdown', event => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    gallery?.press(button.dataset.key, true);
-  });
-  button.addEventListener('lostpointercapture', () => gallery?.press(button.dataset.key, false));
+const joystick = document.querySelector('#touch');
+const knob = joystick.querySelector('.joystick-knob');
+let joystickPointer = null;
+
+function resetJoystick() {
+  joystickPointer = null;
+  knob.style.transform = '';
+  gallery?.move(0, 0);
 }
+
+function dragJoystick(event) {
+  const bounds = joystick.getBoundingClientRect();
+  const radius = bounds.width * .32;
+  const x = event.clientX - bounds.left - bounds.width / 2;
+  const y = event.clientY - bounds.top - bounds.height / 2;
+  const distance = Math.hypot(x, y);
+  const scale = distance > radius ? radius / distance : 1;
+  knob.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
+  const strength = Math.max(0, (Math.min(distance / radius, 1) - .12) / .88);
+  gallery?.move(distance ? x / distance * strength : 0, distance ? -y / distance * strength : 0);
+}
+
+joystick.addEventListener('pointerdown', event => {
+  if (!inTour || joystickPointer !== null || event.button !== 0) return;
+  event.preventDefault();
+  joystickPointer = event.pointerId;
+  joystick.setPointerCapture(event.pointerId);
+});
+joystick.addEventListener('pointermove', event => {
+  if (event.pointerId === joystickPointer) dragJoystick(event);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  joystick.addEventListener(type, event => {
+    if (event.pointerId === joystickPointer) resetJoystick();
+  });
+}
+addEventListener('blur', resetJoystick);
 document.addEventListener('visibilitychange', updateMusic);
 addEventListener('pagehide', event => {
+  resetJoystick();
   melody.pause();
   if (!event.persisted) {
     inTour = false;
