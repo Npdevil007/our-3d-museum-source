@@ -1,3 +1,4 @@
+import { avatar } from './avatar.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -238,102 +239,6 @@ function exhibitFrame(group, placement, finish, video) {
   };
 }
 
-function avatar(character) {
-  const nova = character === 'Nova';
-  const group = new T.Group();
-  const jacket = material(nova ? '#a44868' : '#294d74');
-  const trim = material(nova ? '#f2bdad' : '#8fd1dd');
-  const shirt = material('#e8e2d9');
-  const skin = material(nova ? '#e9ae98' : '#d6a285');
-  const hair = material(nova ? '#42283e' : '#202639', { roughness: .54 });
-  const hairAccent = material(nova ? '#65405d' : '#344465', { roughness: .54 });
-  const trousers = material(nova ? '#393045' : '#222b3b');
-  const sole = material('#171a24');
-  const ink = new T.MeshBasicMaterial({ color: '#201b2a' });
-  const white = new T.MeshBasicMaterial({ color: '#fff7ee' });
-  const iris = new T.MeshBasicMaterial({ color: nova ? '#9658a7' : '#408394' });
-
-  function oval(parent, surface, position, dimensions, tilt = 0) {
-    const mesh = new T.Mesh(new T.SphereGeometry(1, 16, 12), surface);
-    mesh.position.set(...position);
-    mesh.scale.set(...dimensions);
-    mesh.rotation.z = tilt;
-    parent.add(mesh);
-    return mesh;
-  }
-
-  oval(group, trousers, [0, .59, 0], [.17, .13, .108]);
-  oval(group, jacket, [0, .83, 0], [nova ? .185 : .213, .26, .127]);
-  oval(group, shirt, [0, .925, -.109], [.077, .137, .026]);
-  oval(group, trim, [0, .67, -.103], [.13, .031, .031]);
-  oval(group, skin, [0, 1.079, 0], [.075, .111, .074]);
-  for (const sign of [-1, 1]) {
-    oval(group, trim, [sign * .082, .968, -.116], [.029, .121, .022], sign * .32);
-  }
-
-  const head = new T.Group();
-  head.position.y = 1.31;
-  group.add(head);
-  oval(head, skin, [0, -.036, -.013], [.176, .198, .161]);
-  oval(head, skin, [0, -.14, -.041], [.118, .099, .113]);
-  for (const side of [-1, 1]) {
-    oval(head, skin, [side * .167, -.041, .004], [.037, .061, .039]);
-    oval(head, ink, [side * .077, -.046, -.161], [.059, .037, .016], side * .12);
-    oval(head, white, [side * .077, -.053, -.173], [.051, .028, .013], side * .12);
-    oval(head, iris, [side * .074, -.051, -.184], [.024, .027, .008]);
-    oval(head, ink, [side * .074, -.05, -.191], [.013, .022, .005]);
-    oval(head, white, [side * .074 - .008, -.041, -.196], [.007, .008, .004]);
-    oval(head, hair, [side * .083, .016, -.158], [.044, .009, .009], side * .15);
-  }
-  oval(head, skin, [0, -.094, -.163], [.024, .031, .028]);
-  oval(head, material('#8e5158'), [0, -.149, -.156], [.033, .007, .008]);
-
-  // The avatars face -Z. Layer the fringe in front of the hair cap.
-  oval(head, hair, [0, .063, .039], [.193, .188, .174]);
-  if (nova) {
-    oval(head, hair, [0, -.088, .115], [.179, .282, .101]);
-    for (const side of [-1, 1]) {
-      oval(head, hair, [side * .158, -.061, -.005], [.064, .229, .114], side * -.12);
-      oval(head, hairAccent, [side * .177, -.046, -.06], [.029, .174, .041], side * -.16);
-    }
-    oval(head, trim, [.164, .073, -.113], [.017, .058, .011], -.49);
-  } else {
-    for (const index of [-1, 0, 1]) {
-      oval(head, index === 0 ? hairAccent : hair, [index * .071, .194 - Math.abs(index) * .016, .009],
-        [.061, .103, .102], -.39 + index * .14);
-    }
-  }
-  for (const index of [-1, 0, 1]) {
-    oval(head, index === 0 ? hairAccent : hair, [index * .076, .085 + index * .013, -.108],
-      [.065, nova ? .109 : .093, .073], nova ? -.57 : -.73);
-  }
-
-  const legs = [-.099, .099].map(x => {
-    const hip = new T.Group();
-    hip.position.set(x, .579, 0);
-    group.add(hip);
-    oval(hip, trousers, [0, -.133, 0], [.082, .176, .081]);
-    const knee = new T.Group();
-    knee.position.y = -.257;
-    hip.add(knee);
-    oval(knee, trousers, [0, -.12, 0], [.067, .147, .068]);
-    oval(knee, sole, [0, -.274, -.044], [.074, .048, .121]);
-    oval(knee, trim, [0, -.25, -.059], [.061, .039, .072]);
-    return { hip, knee };
-  });
-
-  const arms = [-1, 1].map(side => {
-    const arm = new T.Group();
-    arm.position.set(side * (nova ? .174 : .204), 1.008, 0);
-    oval(arm, jacket, [side * .037, -.142, 0], [.066, .182, .069], side * .17);
-    oval(arm, trim, [side * .062, -.285, 0], [.053, .049, .051]);
-    oval(arm, skin, [side * .071, -.347, -.006], [.047, .066, .045]);
-    group.add(arm);
-    return arm;
-  });
-  return { group, legs, arms };
-}
-
 export function createGallery(container, { museum, demo = false, interactive = true, loadClip, onCaption, onClipStatus, onClipPlaying, onBench }) {
   const style = palettes[museum?.theme] ?? palettes.amber;
   const scene = new T.Scene();
@@ -370,6 +275,18 @@ export function createGallery(container, { museum, demo = false, interactive = t
   const uv = deck.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 8.3) / 16.6, (uv.getY(i) + 8.3) / 16.6);
   scene.add(deck);
+  const contact = document.createElement('canvas');
+  contact.width = contact.height = 64;
+  const ctx = contact.getContext('2d');
+  const fade = ctx.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0, 'rgba(42,19,15,.48)');
+  fade.addColorStop(1, 'rgba(42,19,15,0)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0,0,64,64);
+  const shadow = new T.Mesh(new T.PlaneGeometry(.92,.66),
+    new T.MeshBasicMaterial({map: new T.CanvasTexture(contact), transparent: true, depthWrite: false}));
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(shadow);
   wallRun(scene, wall, perimeter(), 3.45);
   box(scene, [.63, 3.25, 11.05], [0, 1.625, -2.11], partition, .29);
 
@@ -495,7 +412,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
     else if (demo) apply(art(slot));
   }
 
-  const player = vector(-7.38, 0, -5.57);
+  const player = vector(-5.25, 0, -5.57);
   let character;
   let yaw = -Math.PI / 2;
   let pitch = .02;
@@ -675,13 +592,14 @@ export function createGallery(container, { museum, demo = false, interactive = t
       if (moving && validPosition(player.x + dx, player.z)) player.x += dx;
       if (moving && validPosition(player.x, player.z + dz)) player.z += dz;
       character.group.position.copy(player);
-      character.group.position.y = seated ? -.095 : 0;
+      character.group.position.y = seated ? .515 - 80 * character.group.scale.y : moving ? .024 * Math.sin(phase) ** 2 : 0;
       character.group.rotation.y = seated ? -Math.PI / 2 : moving ? Math.atan2(-dx, -dz) : yaw;
-      phase += moving ? dt * 12 : 0;
+      phase += moving ? dt * 9 : 0;
+      character.head.rotation.y = moving ? .045 * Math.sin(phase) : 0;
       for (const [i, { hip, knee }] of character.legs.entries()) {
         hip.rotation.x = seated ? Math.PI / 2 : moving ? Math.sin(phase + i * Math.PI) * .52 : 0;
-        knee.rotation.x = seated ? -Math.PI / 2 : 0;
-        character.arms[i].rotation.x = seated ? .16 : -hip.rotation.x;
+        knee.rotation.x = seated ? -Math.PI / 2 : moving ? -.52 * Math.max(0, Math.cos(phase + i * Math.PI)) : 0;
+        character.arms[i].rotation.x = seated ? .16 : -.66 * hip.rotation.x;
       }
       const benchReachable = seated || benchDistance() <= 1.32;
       if (benchReachable !== nearBench) {
@@ -693,13 +611,15 @@ export function createGallery(container, { museum, demo = false, interactive = t
       while (distance > .55 && !validPosition(player.x + back.x * distance, player.z + back.z * distance)) distance -= .15;
       camera.position.copy(player).addScaledVector(back, distance);
       camera.position.y = seated ? 1.66 : 1.86;
-      camera.lookAt(player.x - back.x * 2.6, (seated ? 1.23 : 1.34) + pitch * 4, player.z - back.z * 2.6);
+      camera.lookAt(player.x - back.x * 2.6, (seated ? 1.23 : 1.02) + pitch * 4, player.z - back.z * 2.6);
       aimTimer += dt;
       if (aimTimer > .2) { updateNearest(); aimTimer = 0; }
     } else {
       camera.position.set(0, 23, 18);
       camera.lookAt(0, .4, -.7);
     }
+    shadow.visible = walking && !seated;
+    shadow.position.set(player.x, .006, player.z);
     roof.visible = walking;
     renderer.render(scene, camera);
   });
@@ -721,7 +641,7 @@ export function createGallery(container, { museum, demo = false, interactive = t
       if (character) { scene.remove(character.group); free(character.group); }
       character = avatar(choice);
       scene.add(character.group);
-      player.set(-7.38, 0, -5.57);
+      player.set(-5.25, 0, -5.57);
       yaw = -Math.PI / 2;
       pitch = .02;
       walking = true;
