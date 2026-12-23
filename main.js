@@ -9,6 +9,9 @@ const bulkQueue = document.querySelector('#bulk-queue');
 const bulkButton = bulk.querySelector('button');
 let selected = [];
 const publish = document.querySelector('#publish');
+const termsConsent = publish.elements.termsAccepted;
+const expiryConsent = publish.elements.confirmed;
+const publishButton = publish.querySelector('button');
 const status = document.querySelector('#status');
 const itemGrid = document.querySelector('#items');
 const fields = ['title', 'creator', 'recipient', 'note', 'theme'];
@@ -40,11 +43,16 @@ function remainingFrames() {
   return Math.max(0, FRAME_LIMIT - (museum?.items.length ?? 0));
 }
 
+function canPublish() {
+  return Boolean(museum && !museum.published && !busy && !expired &&
+    Date.parse(museum.expires_at) > Date.now() && termsConsent.checked && expiryConsent.checked);
+}
+
 function lock() {
   for (const control of document.querySelectorAll('form button, form input, form select, form textarea, #items button, #items input, #items select')) {
     control.disabled = busy || expired;
   }
-  publish.querySelector('button').disabled = busy || expired || !publish.querySelector('input').checked;
+  publishButton.disabled = !canPublish();
   const remaining = remainingFrames();
   const capacity = remaining === 1 ? '1 frame available.' : `${remaining} frames available.`;
   if (bulkCapacity.textContent !== capacity) bulkCapacity.textContent = capacity;
@@ -131,6 +139,9 @@ function itemCards(items) {
 }
 
 function render(fill = false) {
+  // Confirm the current gallery, not an earlier version of its content.
+  termsConsent.checked = false;
+  expiryConsent.checked = false;
   if (fill) for (const field of fields) details.elements[field].value = museum[field];
   document.querySelector('#heading').textContent = museum.published ? 'Edit your museum' : 'Prepare your museum';
   document.querySelector('#save-details').textContent = 'Save dedication';
@@ -347,12 +358,13 @@ upload.addEventListener('submit', event => {
   }, 'Media saved to the gallery.');
 });
 
-publish.querySelector('input').addEventListener('change', lock);
+for (const checkbox of [termsConsent, expiryConsent]) checkbox.addEventListener('change', lock);
 publish.addEventListener('submit', event => {
   event.preventDefault();
-  if (!publish.querySelector('input').checked) return;
+  if (!canPublish()) return;
+  const data = { confirmed: expiryConsent.checked, termsAccepted: termsConsent.checked, termsVersion: publish.dataset.termsVersion };
   run(async () => {
-    const result = await editRequest('/publish', { method: 'POST', data: { confirmed: true } });
+    const result = await editRequest('/publish', { method: 'POST', data });
     Object.assign(museum, result);
     render();
     document.querySelector('#share').scrollIntoView({ block: 'start' });
@@ -389,4 +401,5 @@ try {
   report(error.message);
   lock();
 }
+lock();
 setInterval(updateClock, 1000);

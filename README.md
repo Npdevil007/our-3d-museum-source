@@ -2,13 +2,13 @@
 
 A free, guest-created 3D museum gift. Add a title, creator and recipient names, a gift note, and up to 15 framed photos or clips. Preview the layout before publishing. Visitors can walk through as Nova or Nexus and use their own display name. The marked bench in the right room supports sitting and standing with the on-screen button or **E**.
 
-[Open the live museum](https://sushilnepali.com.np/museum/) · [Privacy policy](https://sushilnepali.com.np/museum/privacy.html)
+[Open the live museum](https://sushilnepali.com.np/museum/) · [Privacy policy](https://sushilnepali.com.np/museum/privacy.html) · [Terms of Service](https://sushilnepali.com.np/museum/terms.html)
 
 ## Create and share a museum
 
 1. Open the editor and follow **How to create your first museum**.
 2. Create a draft, choose your files, and click **Add selected files**. Wait for the files to show **Added to frame**. Use **Crop, trim, or replace a frame** for individual adjustments.
-3. Walk through the preview, confirm the deletion date, and publish.
+3. Walk through the preview, agree to the Terms of Service and Privacy Policy, confirm your permission to share the uploaded content, and acknowledge the fixed expiry and unrecoverable edit link. Both checkboxes must be selected before publishing.
 4. Share the view link. Save the secret edit link privately so you can make changes later. Museum access ends 15 days after creation.
 
 Viewers on devices without WebGL can browse the photos and play clips using the fallback viewer.
@@ -45,6 +45,12 @@ The museum API and cleanup job are set up on Supabase project `ubiedoyqlgstendiu
 3. Apply `deployment/schedule.sql` after the API is deployed. It schedules daily media cleanup at 02:15 UTC. The API stops serving museums 15 days after creation. Cleanup deletes files before their database records. Check the Cron run history and the Edge Function logs after the first run.
 
 The API defaults to accepting browser requests from `https://sushilnepali.com.np` and `http://localhost:5173`. Set the Edge Function variable `MUSEUM_ORIGINS` to a comma-separated list if the deployment origin changes. The 750 MB shared media cap includes pending reservations. The project remains subject to its Supabase Free storage, database, and egress quotas.
+
+## Publishing consent
+
+New publications require explicit consent on both checkboxes. The API rejects requests unless expiry confirmation and terms acceptance are both boolean `true` and the submitted terms version matches the API's current version. The version is declared in `edit.html` and `supabase/functions/museum/publish-consent.ts` and must match the date in `terms.html`. Selecting both is required again if the gallery is changed before publishing. The API does not retain a separate acceptance history or collect an account identifier. Existing published museums remain accessible until their original expiry and can still be edited under the Terms of Service.
+
+Run `node --test tests/publish-consent.test.mjs` (Node.js 22.12+). When releasing this feature, deploy the updated Edge Function and frontend together; old editor tabs will need to reload to submit the current version.
 
 ## Deploy from GitHub through Cloudflare
 

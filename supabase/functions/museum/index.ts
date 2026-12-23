@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.90.1';
 import { BlobSource, Input, MP4 } from 'npm:mediabunny@1.66.5';
+import { publishConsentError } from './publish-consent.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -296,7 +297,8 @@ async function route(req: Request) {
     return readMuseum(updated);
   }
   if (method === 'POST' && resource === 'publish' && !itemToken) {
-    if ((await body(req)).confirmed !== true) throw new HttpError(400, 'Confirm the deletion date before publishing.');
+    const consentError = publishConsentError(await body(req));
+    if (consentError) throw new HttpError(400, consentError);
     const updated = checked(await db.from('museums').update({ published: true }).eq('id', museum.id)
       .eq('edit_hash', hash).gt('expires_at', new Date().toISOString()).select(metadata).maybeSingle());
     if (!updated) throw new HttpError(410, 'This museum has expired.');
