@@ -268,7 +268,8 @@ function renderQueue() {
   for (const entry of selected) {
     const row = document.createElement('li');
     const name = document.createElement('strong');
-    name.textContent = entry.file.name;
+    name.title = entry.file.name;
+    name.textContent = compactFilename(name.title);
     const message = document.createElement('span');
     message.textContent = entry.message;
     if (entry.failed) message.dataset.error = '';
@@ -403,3 +404,11 @@ try {
 }
 lock();
 setInterval(updateClock, 1000);
+
+
+function compactFilename(filename) {
+  const letters = Array.from(filename);
+  return letters.length > 32
+    ? letters.slice(0, 12).join('') + '…' + letters.slice(-19).join('')
+    : filename;
+}

@@ -47,6 +47,6 @@ export function deadline(expiresAt) {
     second: '2-digit', timeZoneName: 'short',
   }).format(new Date(expiresAt));
   return remaining
-    ? `Access ends ${date}. ${days}d ${hours}h ${minutes % 60}m remaining. Scheduled cleanup follows.`
+    ? `${remaining <= 86400000 ? 'Less than a day left. ' : ''}Access ends ${date}. ${days}d ${hours}h ${minutes % 60}m remaining. Scheduled cleanup follows.`
     : `Access ended ${date}. This museum has expired.`;
 }

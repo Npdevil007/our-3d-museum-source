@@ -577,7 +577,16 @@ export function createGallery(container, { museum, demo = false, interactive = t
 
   let previous = performance.now();
   let aimTimer = 0;
+let slowFrames = 0;
   renderer.setAnimationLoop(now => {
+  // Reduce GPU load only after sustained slow frames, ignoring isolated stalls.
+  const elapsed = now - previous;
+  slowFrames = elapsed > 1000 / 24 && elapsed < 250 ? slowFrames + 1 : 0;
+  if (slowFrames >= 12) {
+    const ratio = renderer.getPixelRatio();
+    if (ratio > .75) renderer.setPixelRatio(Math.max(.75, ratio * .8));
+    slowFrames = 0;
+  }
     const dt = Math.min((now - previous) / 1000, .05);
     previous = now;
     if (walking) {
